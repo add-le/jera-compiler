@@ -1,0 +1,15 @@
+{
+  "name": "teddy-compiler",
+  "version": "0.0.1",
+  "description": "",
+  "main": "main.ts",
+  "scripts": {
+    "start": "npx ts-node src/main.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "add-le",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^20.5.9"
+  }
+}
