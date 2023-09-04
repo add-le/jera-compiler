@@ -14,3 +14,6 @@ int array_length(array* arr);
 
 /** Convert the array to string if possible. */
 char* array_tostring(array* arr);
+
+/** Clear the array. */
+void array_clear(array* arr);

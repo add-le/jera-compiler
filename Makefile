@@ -1,5 +1,5 @@
 all:
-	gcc src/main.c src/libs/array/array.c -Isrc/libs/array -o teddy
+	gcc main.c array.c -o teddy
 
 clear:
 	rm -rf *.o

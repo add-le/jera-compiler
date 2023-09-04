@@ -7,6 +7,13 @@ void array_init(array* arr) {
     arr->_length = 0;
 }
 
+/** Clear the array. */
+void array_clear(array* arr) {
+    free(arr->_value);
+    arr->_length = 0;
+    arr->_value = NULL;
+}
+
 /** Push an element in the array. */
 int array_push(array* arr, void* value) {
     // if(arr->_length == 0) {

@@ -16,9 +16,10 @@ int fsize(FILE* file) {
 }
 
 typedef enum {
-    _return,
+    _exit,
     int_lit,
-    semi
+    dot,
+    ddot
 } TokenType;
 
 typedef struct {
@@ -34,26 +35,31 @@ array tokenize(char* string) {
     array_init(&buffer);
 
     for(int i = 0; i < strlen(string); i++) {
-        char c = string[i];
-        if(isalpha(c) || c == '_') {
-            array_push(&buffer, c);
+        if(isalpha(string[i]) || string[i] == '_') {
+            array_push(&buffer, (void*)(long)string[i]);
             i++;
-            while(isalnum(c) || c == '_') {
-                array_push(&buffer, c);
+
+            while(isalnum(string[i]) || string[i] == '_' || string[i] == '@') {
+                array_push(&buffer, (void*)(long)string[i]);
                 i++;
             }
             i--;
-
-            if(strcmp(array_tostring(&buffer), "return")) {
-                Token token = {.type = _return, .value = NULL};
-                array_push(&tokens, &token);
+            
+            if(strcmp(array_tostring(&buffer), "teddy@exit") == 0) {
+                Token token = {.type = _exit, .value = NULL};
+                array_push(&tokens, (void*)(long)&token);
+                array_clear(&buffer);
             } else {
                 fprintf(stderr, "Error in tokenize\n");
                 exit(EXIT_FAILURE);
             }
-
+        }
+        else if(isspace(string[i])) {
+            continue;
+        }
+        else if(isdigit(string[i])) {
             
-        }       
+        }
 
     }
 }
