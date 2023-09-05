@@ -42,8 +42,11 @@ array tokenize(char *string) {
       i--;
 
       if (strcmp(array_tostring(&buffer), "teddy@exit") == 0) {
-        Token token = {.type = _exit, .value = NULL};
-        array_push(&tokens, (void *)(long)&token);
+        //Token token = {.type = _exit, .value = NULL};
+	Token* token_ptr = (Token*)malloc(sizeof(Token));
+	token_ptr->type = _exit;
+	token_ptr->value = NULL;
+        array_push(&tokens, (Token*)token_ptr);
         Token *test = tokens._value[0];
         printf("pointer e %d\n", test->type);
         array_clear(&buffer);
@@ -113,9 +116,8 @@ int main(int argc, char **argv) {
   for (int i = 0; i < len; i++) {
     Token *token = array_at(&tokens, i);
     if (token->type == _exit) {
-      fprintf(output, "teddy@exit");
-      printf("ici");
-    }
+      fprintf(output, "");;
+    } else if(token->type == dot)
     printf("token %d size: %d\n", token->type, array_length(&tokens));
   }
 
