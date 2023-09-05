@@ -44,6 +44,8 @@ array tokenize(char *string) {
       if (strcmp(array_tostring(&buffer), "teddy@exit") == 0) {
         Token token = {.type = _exit, .value = NULL};
         array_push(&tokens, (void *)(long)&token);
+        Token *test = tokens._value[0];
+        printf("pointer e %d\n", test->type);
         array_clear(&buffer);
       } else {
         fprintf(stderr, "Error in tokenize\n");
@@ -54,12 +56,18 @@ array tokenize(char *string) {
     } else if (isdigit(string[i])) {
     } else if (string[i] == ':') {
       Token token = {.type = ddot, .value = NULL};
+      printf("pointer dd %p\n", &token);
       array_push(&tokens, (void *)(long)&token);
     } else if (string[i] == '.') {
       Token token = {.type = dot, .value = NULL};
+      printf("pointer d %p\n", &token);
       array_push(&tokens, (void *)(long)&token);
     }
   }
+
+  Token *test = tokens._value[0];
+  Token *test2 = tokens._value[1];
+  printf("monprint 5 %d %d\n", test->type, test2->type);
 
   return tokens;
 }
@@ -89,11 +97,37 @@ int main(int argc, char **argv) {
 
   array tokens = tokenize(sourcefile_string);
 
-  Token *token = tokens._value[1];
+  Token *test = tokens._value[0];
+  Token *test2 = tokens._value[1];
+  printf("monprint %d %d\n", test->type, test2->type);
 
-  printf("token %d size: %d", token->type, array_length(&tokens));
+  // Token to asm
+
+  char *buffer = NULL;
+  size_t bufferSize = 0;
+  FILE *output = open_memstream(&buffer, &bufferSize);
+
+  int len = array_length(&tokens);
+  Token *token = array_at(&tokens, 0);
+  printf("token %d size: %d\n", token->type, array_length(&tokens));
+  for (int i = 0; i < len; i++) {
+    Token *token = array_at(&tokens, i);
+    if (token->type == _exit) {
+      fprintf(output, "teddy@exit");
+      printf("ici");
+    }
+    printf("token %d size: %d\n", token->type, array_length(&tokens));
+  }
+
+  fclose(output);
+
+  printf("monstream %s\n", buffer);
 
   printf("\n");
+
+  // Free
+  array_clear(&tokens);
+  free(buffer);
 
   return EXIT_SUCCESS;
 }

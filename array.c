@@ -35,3 +35,6 @@ char *array_tostring(array *arr) {
   string[arr->_length] = '\0';
   return string;
 }
+
+/** Get specific item from certain position. */
+void *array_at(array *arr, int position) { return arr->_value[position]; }
