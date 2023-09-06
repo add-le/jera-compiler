@@ -1,10 +1,16 @@
 #include "array.h"
+#include "lexer.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/** Get the size of the current file. */
+/**
+ * @brief
+ * Get the size of the current file.
+ * @param file
+ * @return int
+ */
 int fsize(FILE *file) {
   // Put the reading seeker at the end of the file
   fseek(file, 0L, SEEK_END);
@@ -16,64 +22,50 @@ int fsize(FILE *file) {
   return size;
 }
 
-typedef enum { _exit, int_lit, dot, ddot } TokenType;
+// void parser(array tokens) {
+//   char *buffer = NULL;
+//   size_t bufferSize = 0;
+//   FILE *output = open_memstream(&buffer, &bufferSize);
+//   int len = array_length(&tokens);
 
-typedef struct {
-  TokenType type;
-  char *value;
-} Token;
+//   // Header of asm
+//   fprintf(output, ".global _start\n\n_start:\n");
 
-array tokenize(char *string) {
-  array tokens;
-  array_init(&tokens);
+//   for (int i = 0; i < len; i++) {
+//     Token *token = array_at(&tokens, i);
+//     if (token->type == _exit) {
+//       fprintf(output, "\tmov $60, %%rax\n");
+//       Token *ret = array_at(&tokens, i + 2);
+//       fprintf(output, "\tmov $%s, %%rdi\n", ret->value);
+//       fprintf(output, "\tsyscall\n");
+//     } else if (token->type == colon) {
+//       // fprintf(output, ":");
+//     } else if (token->type == int_lit) {
+//       // fprintf(output, "%s", token->value);
+//     } else if (token->type == period) {
+//       // fprintf(output, ".");
+//     }
+//   }
 
-  array buffer;
-  array_init(&buffer);
+//   fclose(output);
 
-  for (int i = 0; i < strlen(string); i++) {
-    if (isalpha(string[i]) || string[i] == '_') {
-      array_push(&buffer, (void *)(long)string[i]);
-      i++;
+//   FILE *assemblyfile;
+//   assemblyfile = fopen("teddy.s", "w");
 
-      while (isalnum(string[i]) || string[i] == '_' || string[i] == '@') {
-        array_push(&buffer, (void *)(long)string[i]);
-        i++;
-      }
-      i--;
+//   if (assemblyfile == NULL) {
+//     fprintf(stderr, "Error when creating 'teddy.s'\n");
+//     exit(EXIT_FAILURE);
+//   }
 
-      if (strcmp(array_tostring(&buffer), "teddy@exit") == 0) {
-        //Token token = {.type = _exit, .value = NULL};
-	Token* token_ptr = (Token*)malloc(sizeof(Token));
-	token_ptr->type = _exit;
-	token_ptr->value = NULL;
-        array_push(&tokens, (Token*)token_ptr);
-        Token *test = tokens._value[0];
-        printf("pointer e %d\n", test->type);
-        array_clear(&buffer);
-      } else {
-        fprintf(stderr, "Error in tokenize\n");
-        exit(EXIT_FAILURE);
-      }
-    } else if (isspace(string[i])) {
-      continue;
-    } else if (isdigit(string[i])) {
-    } else if (string[i] == ':') {
-      Token token = {.type = ddot, .value = NULL};
-      printf("pointer dd %p\n", &token);
-      array_push(&tokens, (void *)(long)&token);
-    } else if (string[i] == '.') {
-      Token token = {.type = dot, .value = NULL};
-      printf("pointer d %p\n", &token);
-      array_push(&tokens, (void *)(long)&token);
-    }
-  }
+//   size_t n = fwrite(buffer, bufferSize, 1, assemblyfile);
+//   if (n != 1) {
+//     fprintf(stderr, "Error when writing 'teddy.s'\n");
+//     exit(EXIT_FAILURE);
+//   }
 
-  Token *test = tokens._value[0];
-  Token *test2 = tokens._value[1];
-  printf("monprint 5 %d %d\n", test->type, test2->type);
-
-  return tokens;
-}
+//   fclose(assemblyfile);
+//   free(buffer);
+// }
 
 int main(int argc, char **argv) {
   if (argc != 2) {
@@ -95,41 +87,19 @@ int main(int argc, char **argv) {
       (char *)malloc(sizeof(char) * (sourcefile_size + 1));
   sourcefile_string[sourcefile_size] = '\0';
 
-  size_t ret = fread(sourcefile_string, sourcefile_size, 1, sourcefile);
+  // TODO: read return value
+  fread(sourcefile_string, sourcefile_size, 1, sourcefile);
   fclose(sourcefile);
 
-  array tokens = tokenize(sourcefile_string);
-
-  Token *test = tokens._value[0];
-  Token *test2 = tokens._value[1];
-  printf("monprint %d %d\n", test->type, test2->type);
+  array tokens = lexer(sourcefile_string);
 
   // Token to asm
+  // parser(tokens);
 
-  char *buffer = NULL;
-  size_t bufferSize = 0;
-  FILE *output = open_memstream(&buffer, &bufferSize);
-
-  int len = array_length(&tokens);
-  Token *token = array_at(&tokens, 0);
-  printf("token %d size: %d\n", token->type, array_length(&tokens));
-  for (int i = 0; i < len; i++) {
-    Token *token = array_at(&tokens, i);
-    if (token->type == _exit) {
-      fprintf(output, "");;
-    } else if(token->type == dot)
-    printf("token %d size: %d\n", token->type, array_length(&tokens));
-  }
-
-  fclose(output);
-
-  printf("monstream %s\n", buffer);
-
-  printf("\n");
+  // printf("\n");
 
   // Free
   array_clear(&tokens);
-  free(buffer);
 
   return EXIT_SUCCESS;
 }

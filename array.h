@@ -1,3 +1,5 @@
+#pragma once
+
 typedef struct {
   void **_value;
   int _length;
