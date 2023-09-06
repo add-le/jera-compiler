@@ -2,5 +2,5 @@
 
 _start:
 	mov $60, %rax
-	mov $99, %rdi
+	mov $234, %rdi
 	syscall

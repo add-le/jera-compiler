@@ -1,5 +1,5 @@
 all:
-	gcc -Wall main.c array.c lexer.c parser.c -o teddy
+	gcc -Wall main.c array.c lexer.c parser.c producer.c -o teddy
 
 asm:
 	gcc -c test.s -o test.o

@@ -43,6 +43,7 @@ NodeExit *parser(array *tokens) {
   while (_parser_peek(0) != NULL) {
     if (_parser_peek(0)->type == _exit) {
       _parser_consume();
+      _parser_consume(); // TODO: represents ':'
       node_expr = _parse_expr();
       if (node_expr != NULL) {
         node_exit = (NodeExit *)malloc(sizeof(NodeExit));
@@ -60,6 +61,8 @@ NodeExit *parser(array *tokens) {
       if (_parser_peek(0) == NULL || _parser_peek(0)->type != period) {
         fprintf(stderr, "Missing period\n");
         exit(EXIT_FAILURE);
+      } else {
+        _parser_consume();
       }
     }
   }
