@@ -68,8 +68,13 @@ array lexer(char *src) {
         array_init(&buffer);
         continue;
       } else {
-        fprintf(stderr, "Error in tokenize\n");
-        exit(EXIT_FAILURE);
+        Token *token_ptr = (Token *)malloc(sizeof(Token));
+        token_ptr->type = ident;
+        token_ptr->value = array_tostring(&buffer);
+        array_push(&tokens, (Token *)token_ptr);
+        array_clear(&buffer);
+        array_init(&buffer);
+        continue;
       }
     } else if (isspace(_lexer_peek(0))) {
       // Skip white spaces
@@ -78,6 +83,14 @@ array lexer(char *src) {
     } else if (_lexer_peek(0) == ':') {
       Token *token_ptr = (Token *)malloc(sizeof(Token));
       token_ptr->type = colon;
+      token_ptr->value = NULL;
+      array_push(&tokens, (Token *)token_ptr);
+
+      _lexer_consume();
+      continue;
+    } else if (_lexer_peek(0) == '=') {
+      Token *token_ptr = (Token *)malloc(sizeof(Token));
+      token_ptr->type = eq;
       token_ptr->value = NULL;
       array_push(&tokens, (Token *)token_ptr);
 
@@ -101,6 +114,13 @@ array lexer(char *src) {
     } else if (_lexer_peek(0) == '.') {
       Token *token_ptr = (Token *)malloc(sizeof(Token));
       token_ptr->type = period;
+      token_ptr->value = NULL;
+      array_push(&tokens, (Token *)token_ptr);
+      _lexer_consume();
+      continue;
+    } else if (_lexer_peek(0) == '$') {
+      Token *token_ptr = (Token *)malloc(sizeof(Token));
+      token_ptr->type = dollar;
       token_ptr->value = NULL;
       array_push(&tokens, (Token *)token_ptr);
       _lexer_consume();

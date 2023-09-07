@@ -56,24 +56,24 @@ int main(int argc, char **argv) {
   // // Generate asm code
   // producer(root);
 
-  hashmap map;
-  hashmap_init(&map);
+  // hashmap map;
+  // hashmap_init(&map);
 
-  hashmap_set(&map, "ma_variable", (void *)12);
-  hashmap_set(&map, "x", (void *)11);
-  hashmap_set(&map, "x", (void *)80);
-  hashmap_set(&map, "test", (void *)22);
+  // hashmap_set(&map, "ma_variable", (void *)12);
+  // hashmap_set(&map, "x", (void *)11);
+  // hashmap_set(&map, "x", (void *)80);
+  // hashmap_set(&map, "test", (void *)22);
 
-  printf("ma_variable %d\n", hashmap_get(&map, "ma_variable"));
-  printf("x %d\n", hashmap_get(&map, "x"));
-  printf("test %d\n", hashmap_get(&map, "test"));
+  // printf("ma_variable %d\n", hashmap_get(&map, "ma_variable"));
+  // printf("x %d\n", hashmap_get(&map, "x"));
+  // printf("test %d\n", hashmap_get(&map, "test"));
 
   // printf("\n");
 
   // Free
   // free(root->expr);
   // free(root);
-  hashmap_clear(&map);
+  // hashmap_clear(&map);
   // array_clear(&tokens);
 
   return EXIT_SUCCESS;

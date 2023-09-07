@@ -2,4 +2,4 @@
 
 #include "parser.h"
 
-void producer(NodeExit *root);
+void producer(NodeProg *root);

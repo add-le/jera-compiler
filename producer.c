@@ -3,9 +3,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-NodeExit *producer_root;
+NodeProg *producer_root;
 
-void producer(NodeExit *root) {
+void producer(NodeProg *root) {
 
   producer_root = root;
 

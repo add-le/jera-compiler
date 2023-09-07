@@ -21,51 +21,163 @@ NodeExpr *_parse_expr() {
   if (_parser_peek(0) != NULL && _parser_peek(0)->type == int_lit) {
     NodeExpr *node_expr = (NodeExpr *)malloc(sizeof(NodeExpr));
     if (node_expr != NULL) {
-      node_expr->int_lit = _parser_consume();
-      return node_expr;
+      NodeExprIntLit *node_expr_int_lit =
+          (NodeExprIntLit *)malloc(sizeof(NodeExprIntLit));
+
+      if (node_expr_int_lit != NULL) {
+        node_expr_int_lit->int_lit = _parser_consume();
+
+        node_expr->utype = NODE_EXPR_INT_LIT;
+        node_expr->value.int_lit = node_expr_int_lit;
+
+        return node_expr;
+
+      } else {
+        fprintf(stderr, "Failed to allocated memory for node_expr_int_lit\n");
+        exit(EXIT_FAILURE);
+      }
+
     } else {
       fprintf(stderr, "Failed to allocated memory for node_expr\n");
       exit(EXIT_FAILURE);
     }
-  } else {
+  } else if (_parser_peek(0) != NULL && _parser_peek(0)->type == ident) {
+    NodeExpr *node_expr = (NodeExpr *)malloc(sizeof(NodeExpr));
+    if (node_expr != NULL) {
+      NodeExprIdent *node_expr_ident =
+          (NodeExprIdent *)malloc(sizeof(NodeExprIdent));
+
+      if (node_expr_ident != NULL) {
+        node_expr_ident->ident = _parser_consume();
+        node_expr->utype = NODE_EXPR_IDENT;
+        node_expr->value.ident = node_expr_ident;
+        return node_expr;
+      } else {
+        fprintf(stderr, "Failed to allocated memory for node_expr_ident\n");
+        exit(EXIT_FAILURE);
+      }
+    } else {
+      fprintf(stderr, "Failed to allocated memory for node_expr\n");
+      exit(EXIT_FAILURE);
+    }
+  }
+
+  else {
     return NULL;
   }
 }
 
-NodeExit *parser(array *tokens) {
+NodeStmt *_parse_stmt(array *tokens) {
+
+  NodeExpr *node_expr = NULL;
+  NodeStmt *node_stmt = NULL;
+
+  node_stmt = (NodeStmt *)malloc(sizeof(NodeStmt));
+  if (node_stmt == NULL) {
+    fprintf(stderr, "Failed to allocated memory for node_stmt\n");
+    exit(EXIT_FAILURE);
+  }
+
+  if (_parser_peek(0) != NULL && _parser_peek(0)->type == _exit &&
+      _parser_peek(1) != NULL && _parser_peek(1)->type == colon) {
+    _parser_consume(); // represents 'teddy@exit'
+    _parser_consume(); // represents ':'
+
+    NodeStmtExit *node_stmt_exit = (NodeStmtExit *)malloc(sizeof(NodeStmtExit));
+
+    if (node_stmt_exit == NULL) {
+      fprintf(stderr, "Failed to allocated memory for node_stmt_exit\n");
+      exit(EXIT_FAILURE);
+    }
+
+    node_expr = _parse_expr();
+    if (node_expr != NULL) {
+      node_stmt_exit->expr = node_expr;
+      node_stmt->utype = NODE_STMT_EXIT;
+      node_stmt->value._exit = node_stmt_exit;
+    } else {
+      fprintf(stderr, "Invalid expression\n");
+      exit(EXIT_FAILURE);
+    }
+
+    if (_parser_peek(0) == NULL || _parser_peek(0)->type != period) {
+      fprintf(stderr, "Missing '.'\n");
+      exit(EXIT_FAILURE);
+    } else {
+      _parser_consume();
+    }
+
+    return node_stmt;
+  } else if (_parser_peek(0) != NULL && _parser_peek(0)->type == dollar &&
+             _parser_peek(1) != NULL && _parser_peek(1)->type == ident &&
+             _parser_peek(2) != NULL && _parser_peek(2)->type == eq) {
+
+    _parser_consume(); // $
+
+    NodeStmtDeclare *node_stmt_declare =
+        (NodeStmtDeclare *)malloc(sizeof(NodeStmtDeclare));
+
+    if (node_stmt_declare != NULL) {
+      fprintf(stderr, "Failed to allocated memory for node_stmt_declare\n");
+      exit(EXIT_FAILURE);
+    }
+
+    node_stmt_declare->ident = _parser_consume();
+
+    _parser_consume(); // =
+
+    node_expr = _parse_expr();
+
+    if (node_expr != NULL) {
+
+      node_stmt_declare->expr = node_expr;
+
+    } else {
+      fprintf(stderr, "Invalid expression\n");
+      exit(EXIT_FAILURE);
+    }
+
+    if (_parser_peek(0) == NULL || _parser_peek(0)->type != period) {
+      fprintf(stderr, "Missing '.'\n");
+      exit(EXIT_FAILURE);
+    } else {
+      _parser_consume();
+    }
+
+    node_stmt->utype = NODE_STMT_DECLARE;
+    node_stmt->value.declare = node_stmt_declare;
+
+    return node_stmt;
+  } else {
+    free(node_stmt);
+  }
+
+  return NULL;
+}
+
+NodeProg *parse_prog(array *tokens) {
 
   parser_tokens = tokens;
   parser_index = 0;
 
-  NodeExpr *node_expr = NULL;
-  NodeExit *node_exit = NULL;
+  NodeProg *node_prog = (NodeProg *)malloc(sizeof(NodeProg));
+  if (node_prog == NULL) {
+    fprintf(stderr, "Failed to allocated memory for node_prog\n");
+    exit(EXIT_FAILURE);
+  }
+  array_init(node_prog->stmts);
+
+  NodeStmt *node_stmt;
 
   while (_parser_peek(0) != NULL) {
-    if (_parser_peek(0)->type == _exit) {
-      _parser_consume();
-      _parser_consume(); // TODO: represents ':'
-      node_expr = _parse_expr();
-      if (node_expr != NULL) {
-        node_exit = (NodeExit *)malloc(sizeof(NodeExit));
-        if (node_exit != NULL) {
-          node_exit->expr = node_expr;
-        } else {
-          fprintf(stderr, "Failed to allocated memory for node_exit\n");
-          exit(EXIT_FAILURE);
-        }
-      } else {
-        fprintf(stderr, "Invalid expression\n");
-        exit(EXIT_FAILURE);
-      }
-
-      if (_parser_peek(0) == NULL || _parser_peek(0)->type != period) {
-        fprintf(stderr, "Missing period\n");
-        exit(EXIT_FAILURE);
-      } else {
-        _parser_consume();
-      }
+    node_stmt = _parse_stmt(tokens);
+    if (node_stmt != NULL) {
+      array_push(node_prog->stmts, &node_stmt->value);
+    } else {
+      fprintf(stderr, "Invalid statement\n");
+      exit(EXIT_FAILURE);
     }
   }
 
-  return node_exit;
+  return node_prog;
 }

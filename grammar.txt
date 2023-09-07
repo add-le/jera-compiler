@@ -1,0 +1,14 @@
+// non terminaux
+prog    ->  [stmt]*
+
+stmt    ->  teddy@exit: [expr].
+        ->  $ [ident] = [expr].
+
+expr    ->  [int_lit]
+        ->  [ident]
+
+
+// terminaux
+ident   ->  /nom de la variable/
+
+int_lit ->  /nombre entier/
