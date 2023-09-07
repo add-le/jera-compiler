@@ -72,7 +72,7 @@ array lexer(char *src) {
         exit(EXIT_FAILURE);
       }
     } else if (isspace(_lexer_peek(0))) {
-      // Skip with space
+      // Skip white spaces
       _lexer_consume();
       continue;
     } else if (_lexer_peek(0) == ':') {
@@ -80,6 +80,7 @@ array lexer(char *src) {
       token_ptr->type = colon;
       token_ptr->value = NULL;
       array_push(&tokens, (Token *)token_ptr);
+
       _lexer_consume();
       continue;
     } else if (isdigit(_lexer_peek(0))) {
@@ -104,6 +105,9 @@ array lexer(char *src) {
       array_push(&tokens, (Token *)token_ptr);
       _lexer_consume();
       continue;
+    } else {
+      fprintf(stderr, "Unrecognized token '%c'\n", _lexer_peek(0));
+      exit(EXIT_FAILURE);
     }
   }
 

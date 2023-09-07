@@ -37,4 +37,9 @@ char *array_tostring(array *arr) {
 }
 
 /** Get specific item from certain position. */
-void *array_at(array *arr, int position) { return arr->_value[position]; }
+void *array_at(array *arr, int position) {
+  if (position >= arr->_length) {
+    return NULL;
+  }
+  return arr->_value[position];
+}
