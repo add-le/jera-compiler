@@ -70,18 +70,11 @@ NodeExpr *_parse_expr() {
 NodeStmt *_parse_stmt(array *tokens) {
 
   NodeExpr *node_expr = NULL;
-  NodeStmt *node_stmt = NULL;
-
-  node_stmt = (NodeStmt *)malloc(sizeof(NodeStmt));
-  if (node_stmt == NULL) {
-    fprintf(stderr, "Failed to allocated memory for node_stmt\n");
-    exit(EXIT_FAILURE);
-  }
 
   if (_parser_peek(0) != NULL && _parser_peek(0)->type == _exit &&
-      _parser_peek(1) != NULL && _parser_peek(1)->type == colon) {
-    _parser_consume(); // represents 'teddy@exit'
-    _parser_consume(); // represents ':'
+      _parser_peek(1) != NULL && _parser_peek(1)->type == par_open) {
+    _parser_consume(); // represents 'exit'
+    _parser_consume(); // represents '('
 
     NodeStmtExit *node_stmt_exit = (NodeStmtExit *)malloc(sizeof(NodeStmtExit));
 
@@ -92,27 +85,36 @@ NodeStmt *_parse_stmt(array *tokens) {
 
     node_expr = _parse_expr();
     if (node_expr != NULL) {
+      NodeStmt *node_stmt = (NodeStmt *)malloc(sizeof(NodeStmt));
+      if (node_stmt == NULL) {
+        fprintf(stderr, "Failed to allocated memory for node_stmt\n");
+        exit(EXIT_FAILURE);
+      }
+
       node_stmt_exit->expr = node_expr;
       node_stmt->utype = NODE_STMT_EXIT;
       node_stmt->value._exit = node_stmt_exit;
+
+      if (_parser_peek(0) == NULL || _parser_peek(0)->type != par_close ||
+          _parser_peek(1) == NULL || _parser_peek(1)->type != semi_colon) {
+        fprintf(stderr, "Missing ')' or ';'\n");
+        exit(EXIT_FAILURE);
+      } else {
+        _parser_consume(); // represents ')'
+        _parser_consume(); // represents ';'
+      }
+
+      return node_stmt;
     } else {
       fprintf(stderr, "Invalid expression\n");
       exit(EXIT_FAILURE);
     }
 
-    if (_parser_peek(0) == NULL || _parser_peek(0)->type != period) {
-      fprintf(stderr, "Missing '.'\n");
-      exit(EXIT_FAILURE);
-    } else {
-      _parser_consume();
-    }
-
-    return node_stmt;
-  } else if (_parser_peek(0) != NULL && _parser_peek(0)->type == dollar &&
+  } else if (_parser_peek(0) != NULL && _parser_peek(0)->type == let &&
              _parser_peek(1) != NULL && _parser_peek(1)->type == ident &&
              _parser_peek(2) != NULL && _parser_peek(2)->type == eq) {
 
-    _parser_consume(); // $
+    _parser_consume(); // let
 
     NodeStmtDeclare *node_stmt_declare =
         (NodeStmtDeclare *)malloc(sizeof(NodeStmtDeclare));
@@ -137,25 +139,29 @@ NodeStmt *_parse_stmt(array *tokens) {
       exit(EXIT_FAILURE);
     }
 
-    if (_parser_peek(0) == NULL || _parser_peek(0)->type != period) {
-      fprintf(stderr, "Missing '.'\n");
+    if (_parser_peek(0) == NULL || _parser_peek(0)->type != semi_colon) {
+      fprintf(stderr, "Missing ';'\n");
       exit(EXIT_FAILURE);
     } else {
       _parser_consume();
+    }
+
+    NodeStmt *node_stmt = (NodeStmt *)malloc(sizeof(NodeStmt));
+    if (node_stmt == NULL) {
+      fprintf(stderr, "Failed to allocated memory for node_stmt\n");
+      exit(EXIT_FAILURE);
     }
 
     node_stmt->utype = NODE_STMT_DECLARE;
     node_stmt->value.declare = node_stmt_declare;
 
     return node_stmt;
-  } else {
-    free(node_stmt);
   }
 
   return NULL;
 }
 
-NodeProg *parse_prog(array *tokens) {
+NodeProg *parser(array *tokens) {
 
   parser_tokens = tokens;
   parser_index = 0;
@@ -165,6 +171,13 @@ NodeProg *parse_prog(array *tokens) {
     fprintf(stderr, "Failed to allocated memory for node_prog\n");
     exit(EXIT_FAILURE);
   }
+
+  array *node_stmts = (array *)malloc(sizeof(array));
+  if (node_stmts == NULL) {
+    fprintf(stderr, "Failed to allocated memory for node_stmts\n");
+    exit(EXIT_FAILURE);
+  }
+  node_prog->stmts = node_stmts;
   array_init(node_prog->stmts);
 
   NodeStmt *node_stmt;
@@ -172,7 +185,7 @@ NodeProg *parse_prog(array *tokens) {
   while (_parser_peek(0) != NULL) {
     node_stmt = _parse_stmt(tokens);
     if (node_stmt != NULL) {
-      array_push(node_prog->stmts, &node_stmt->value);
+      array_push(node_prog->stmts, node_stmt);
     } else {
       fprintf(stderr, "Invalid statement\n");
       exit(EXIT_FAILURE);

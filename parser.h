@@ -46,4 +46,4 @@ typedef struct {
   array *stmts;
 } NodeProg;
 
-NodeProg *parse_prog(array *tokens);
+NodeProg *parser(array *tokens);

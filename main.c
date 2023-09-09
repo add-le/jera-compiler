@@ -48,13 +48,13 @@ int main(int argc, char **argv) {
   fread(sourcefile_string, sourcefile_size, 1, sourcefile);
   fclose(sourcefile);
 
-  // array tokens = lexer(sourcefile_string);
+  array tokens = lexer(sourcefile_string);
 
-  // // Token to asm
-  // NodeExit *root = parser(&tokens);
+  // Token to asm
+  NodeProg *root = parser(&tokens);
 
-  // // Generate asm code
-  // producer(root);
+  // Generate asm code
+  producer(root);
 
   // hashmap map;
   // hashmap_init(&map);
@@ -71,10 +71,9 @@ int main(int argc, char **argv) {
   // printf("\n");
 
   // Free
-  // free(root->expr);
-  // free(root);
+  free(root);
   // hashmap_clear(&map);
-  // array_clear(&tokens);
+  array_clear(&tokens);
 
   return EXIT_SUCCESS;
 }

@@ -58,9 +58,18 @@ array lexer(char *src) {
         array_push(&buffer, (void *)(long)_lexer_consume());
       }
 
-      if (strcmp(array_tostring(&buffer), "teddy@exit") == 0) {
+      if (strcmp(array_tostring(&buffer), "exit") == 0) {
         Token *token_ptr = (Token *)malloc(sizeof(Token));
         token_ptr->type = _exit;
+        token_ptr->value = NULL;
+        array_push(&tokens, (Token *)token_ptr);
+
+        array_clear(&buffer);
+        array_init(&buffer);
+        continue;
+      } else if (strcmp(array_tostring(&buffer), "let") == 0) {
+        Token *token_ptr = (Token *)malloc(sizeof(Token));
+        token_ptr->type = let;
         token_ptr->value = NULL;
         array_push(&tokens, (Token *)token_ptr);
 
@@ -80,9 +89,25 @@ array lexer(char *src) {
       // Skip white spaces
       _lexer_consume();
       continue;
-    } else if (_lexer_peek(0) == ':') {
+    } else if (_lexer_peek(0) == ';') {
       Token *token_ptr = (Token *)malloc(sizeof(Token));
-      token_ptr->type = colon;
+      token_ptr->type = semi_colon;
+      token_ptr->value = NULL;
+      array_push(&tokens, (Token *)token_ptr);
+
+      _lexer_consume();
+      continue;
+    } else if (_lexer_peek(0) == '(') {
+      Token *token_ptr = (Token *)malloc(sizeof(Token));
+      token_ptr->type = par_open;
+      token_ptr->value = NULL;
+      array_push(&tokens, (Token *)token_ptr);
+
+      _lexer_consume();
+      continue;
+    } else if (_lexer_peek(0) == ')') {
+      Token *token_ptr = (Token *)malloc(sizeof(Token));
+      token_ptr->type = par_close;
       token_ptr->value = NULL;
       array_push(&tokens, (Token *)token_ptr);
 
@@ -110,20 +135,6 @@ array lexer(char *src) {
 
       array_clear(&buffer);
       array_init(&buffer);
-      continue;
-    } else if (_lexer_peek(0) == '.') {
-      Token *token_ptr = (Token *)malloc(sizeof(Token));
-      token_ptr->type = period;
-      token_ptr->value = NULL;
-      array_push(&tokens, (Token *)token_ptr);
-      _lexer_consume();
-      continue;
-    } else if (_lexer_peek(0) == '$') {
-      Token *token_ptr = (Token *)malloc(sizeof(Token));
-      token_ptr->type = dollar;
-      token_ptr->value = NULL;
-      array_push(&tokens, (Token *)token_ptr);
-      _lexer_consume();
       continue;
     } else {
       fprintf(stderr, "Unrecognized token '%c'\n", _lexer_peek(0));

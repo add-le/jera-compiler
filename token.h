@@ -1,6 +1,15 @@
 #pragma once
 
-typedef enum { _exit, int_lit, period, colon, dollar, ident, eq } TokenType;
+typedef enum {
+  _exit,
+  int_lit,
+  semi_colon,
+  ident,
+  eq,
+  let,
+  par_open,
+  par_close
+} TokenType;
 
 typedef struct {
   TokenType type;
