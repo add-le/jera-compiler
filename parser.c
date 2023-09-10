@@ -119,7 +119,7 @@ NodeStmt *_parse_stmt(array *tokens) {
     NodeStmtDeclare *node_stmt_declare =
         (NodeStmtDeclare *)malloc(sizeof(NodeStmtDeclare));
 
-    if (node_stmt_declare != NULL) {
+    if (node_stmt_declare == NULL) {
       fprintf(stderr, "Failed to allocated memory for node_stmt_declare\n");
       exit(EXIT_FAILURE);
     }

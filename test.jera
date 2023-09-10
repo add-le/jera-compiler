@@ -1,1 +1,5 @@
-exit(77);
+let x = 11;
+let y = 99;
+let a = x;
+let b = a;
+exit(b);
