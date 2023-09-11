@@ -8,7 +8,8 @@ typedef enum {
   eq,
   let,
   par_open,
-  par_close
+  par_close,
+  plus
 } TokenType;
 
 typedef struct {

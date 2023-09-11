@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+NodeExpr *_parse_expr();
+
 array *parser_tokens;
 int parser_index = 0;
 
@@ -17,54 +19,64 @@ Token *_parser_peek(int ahead) {
   }
 }
 
-NodeExpr *_parse_expr() {
+NodeTerm *_parse_term() {
   if (_parser_peek(0) != NULL && _parser_peek(0)->type == int_lit) {
-    NodeExpr *node_expr = (NodeExpr *)malloc(sizeof(NodeExpr));
-    if (node_expr != NULL) {
-      NodeExprIntLit *node_expr_int_lit =
-          (NodeExprIntLit *)malloc(sizeof(NodeExprIntLit));
-
-      if (node_expr_int_lit != NULL) {
-        node_expr_int_lit->int_lit = _parser_consume();
-
-        node_expr->utype = NODE_EXPR_INT_LIT;
-        node_expr->value.int_lit = node_expr_int_lit;
-
-        return node_expr;
-
-      } else {
-        fprintf(stderr, "Failed to allocated memory for node_expr_int_lit\n");
-        exit(EXIT_FAILURE);
-      }
-
-    } else {
-      fprintf(stderr, "Failed to allocated memory for node_expr\n");
+    NodeTerm *node_term = (NodeTerm *)malloc(sizeof(NodeTerm));
+    if (node_term == NULL) {
+      fprintf(stderr, "Failed to allocated memory for node_term\n");
       exit(EXIT_FAILURE);
     }
+    node_term->utype = NODE_TERM_INT_LIT;
+    node_term->value.int_lit = _parser_peek(0);
+    _parser_consume(); // int_lit
+    return node_term;
   } else if (_parser_peek(0) != NULL && _parser_peek(0)->type == ident) {
-    NodeExpr *node_expr = (NodeExpr *)malloc(sizeof(NodeExpr));
-    if (node_expr != NULL) {
-      NodeExprIdent *node_expr_ident =
-          (NodeExprIdent *)malloc(sizeof(NodeExprIdent));
-
-      if (node_expr_ident != NULL) {
-        node_expr_ident->ident = _parser_consume();
-        node_expr->utype = NODE_EXPR_IDENT;
-        node_expr->value.ident = node_expr_ident;
-        return node_expr;
-      } else {
-        fprintf(stderr, "Failed to allocated memory for node_expr_ident\n");
-        exit(EXIT_FAILURE);
-      }
-    } else {
-      fprintf(stderr, "Failed to allocated memory for node_expr\n");
+    NodeTerm *node_term = (NodeTerm *)malloc(sizeof(NodeTerm));
+    if (node_term == NULL) {
+      fprintf(stderr, "Failed to allocated memory for node_term\n");
       exit(EXIT_FAILURE);
     }
-  }
-
-  else {
+    node_term->utype = NODE_TERM_IDENT;
+    node_term->value.ident = _parser_peek(0);
+    _parser_consume(); // ident
+    return node_term;
+  } else {
     return NULL;
   }
+}
+
+NodeBinAdd *_parse_bin_add() {
+  if (_parser_peek(0) != NULL && _parser_peek(0)->type == plus) {
+    _parser_consume(); //+
+    NodeExpr *node_expr = _parse_expr();
+    if (node_expr == NULL) {
+      fprintf(stderr, "Expected '+'\n");
+      exit(EXIT_FAILURE);
+    }
+
+    NodeBinAdd *node_bin_add = (NodeBinAdd *)malloc(sizeof(NodeBinAdd));
+    node_bin_add->expr = node_expr;
+    return node_bin_add;
+  } else {
+    return NULL;
+  }
+}
+
+NodeExpr *_parse_expr() {
+  NodeTerm *node_term = _parse_term();
+  if (node_term == NULL) {
+    return NULL;
+  }
+
+  NodeExpr *node_expr = (NodeExpr *)malloc(sizeof(NodeExpr));
+  if (node_expr == NULL) {
+    fprintf(stderr, "Expected '+'\n");
+    exit(EXIT_FAILURE);
+  }
+
+  node_expr->term = node_term;
+  node_expr->bin_add = _parse_bin_add();
+  return node_expr;
 }
 
 NodeStmt *_parse_stmt(array *tokens) {
@@ -125,20 +137,15 @@ NodeStmt *_parse_stmt(array *tokens) {
     }
 
     node_stmt_declare->ident = _parser_consume();
-
     _parser_consume(); // =
 
     node_expr = _parse_expr();
-
-    if (node_expr != NULL) {
-
-      node_stmt_declare->expr = node_expr;
-
-    } else {
+    if (node_expr == NULL) {
       fprintf(stderr, "Invalid expression\n");
       exit(EXIT_FAILURE);
     }
 
+    node_stmt_declare->expr = node_expr;
     if (_parser_peek(0) == NULL || _parser_peek(0)->type != semi_colon) {
       fprintf(stderr, "Missing ';'\n");
       exit(EXIT_FAILURE);

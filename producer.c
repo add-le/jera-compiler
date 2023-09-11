@@ -9,6 +9,8 @@ FILE *producer_output = NULL;
 unsigned int producer_stack_size = 0;
 hashmap producer_vars;
 
+void _produce_expr(NodeExpr *expr);
+
 void _producer_pop(char *reg) {
   fprintf(producer_output, "\tpop %%%s\n", reg);
   producer_stack_size--;
@@ -19,23 +21,34 @@ void _producer_push(char *reg) {
   producer_stack_size++;
 }
 
-void _produce_expr(NodeExpr *expr) {
-
-  if (expr->utype == NODE_EXPR_INT_LIT) {
-    fprintf(producer_output, "\tmov $%s, %%rax\n",
-            expr->value.int_lit->int_lit->value);
+void _produce_term(NodeTerm *term) {
+  if (term->utype == NODE_TERM_INT_LIT) {
+    fprintf(producer_output, "\tmov $%s, %%rax\n", term->value.int_lit->value);
     _producer_push("rax");
-  } else if (expr->utype == NODE_EXPR_IDENT) {
-    Var *var = hashmap_get(&producer_vars, expr->value.ident->ident->value);
+  } else if (term->utype == NODE_TERM_IDENT) {
+    Var *var = hashmap_get(&producer_vars, term->value.ident->value);
     if (var == NULL) {
-      fprintf(stderr, "Invalid identifier '%s'\n",
-              expr->value.ident->ident->value);
+      fprintf(stderr, "Invalid identifier '%s'\n", term->value.ident->value);
       exit(EXIT_FAILURE);
     }
-
     fprintf(producer_output, "\tmov %d(%%rsp), %%rax\n",
             (producer_stack_size - 1 - var->stack_location) * 8);
     _producer_push("rax");
+  }
+}
+
+void _produce_bin_add(NodeBinAdd *bin_add) {
+  _produce_expr(bin_add->expr);
+  _producer_pop("rax");
+  _producer_pop("rbx");
+  fprintf(producer_output, "\tadd %%rax, %%rbx\n");
+  _producer_push("rbx");
+}
+
+void _produce_expr(NodeExpr *expr) {
+  _produce_term(expr->term);
+  if (expr->bin_add != NULL) {
+    _produce_bin_add(expr->bin_add);
   }
 }
 

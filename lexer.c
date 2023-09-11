@@ -105,6 +105,14 @@ array lexer(char *src) {
 
       _lexer_consume();
       continue;
+    } else if (_lexer_peek(0) == '+') {
+      Token *token_ptr = (Token *)malloc(sizeof(Token));
+      token_ptr->type = plus;
+      token_ptr->value = NULL;
+      array_push(&tokens, (Token *)token_ptr);
+
+      _lexer_consume();
+      continue;
     } else if (_lexer_peek(0) == ')') {
       Token *token_ptr = (Token *)malloc(sizeof(Token));
       token_ptr->type = par_close;

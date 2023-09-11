@@ -3,24 +3,26 @@
 #include "array.h"
 #include "token.h"
 
-typedef struct {
-  Token *int_lit;
-} NodeExprIntLit;
+typedef struct NodeExpr NodeExpr;
 
-typedef struct {
-  Token *ident;
-} NodeExprIdent;
-
-#define NODE_EXPR_INT_LIT 0
-#define NODE_EXPR_IDENT 1
-
+#define NODE_TERM_INT_LIT 0
+#define NODE_TERM_IDENT 1
 typedef struct {
   int utype;
   union {
-    NodeExprIntLit *int_lit;
-    NodeExprIdent *ident;
+    Token *int_lit;
+    Token *ident;
   } value;
-} NodeExpr;
+} NodeTerm;
+
+typedef struct {
+  NodeExpr *expr;
+} NodeBinAdd;
+
+struct NodeExpr {
+  NodeTerm *term;
+  NodeBinAdd *bin_add;
+};
 
 typedef struct {
   NodeExpr *expr;
@@ -33,7 +35,6 @@ typedef struct {
 
 #define NODE_STMT_EXIT 0
 #define NODE_STMT_DECLARE 1
-
 typedef struct {
   int utype;
   union {
