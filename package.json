@@ -1,0 +1,21 @@
+{
+  "name": "jera-compiler",
+  "version": "0.0.1",
+  "description": "The compiler for the JeraScript programming language.",
+  "main": "main.ts",
+  "scripts": {
+    "start": "npx ts-node main.ts"
+  },
+  "repository": {
+    "url": "https://github.com/add-le/jera-compiler"
+  },
+  "keywords": [
+    "compiler"
+  ],
+  "author": "add-le",
+  "license": "ISC",
+  "devDependencies": {
+    "ts-node": "10.9.1",
+    "typescript": "5.2.2"
+  }
+}

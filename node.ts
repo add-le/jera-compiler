@@ -1,0 +1,65 @@
+import { Token } from "./token";
+
+export class NodeTermIntLit {
+  public constructor(public int_lit: Token) {}
+}
+
+export class NodeTermIdent {
+  public constructor(public ident: Token) {}
+}
+
+export class NodeTermParen {
+  public constructor(public expr: NodeExpr) {}
+}
+
+export class NodeBinExprMulti {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
+export class NodeBinExprDiv {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
+export class NodeBinExprSub {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
+export class NodeBinExprAdd {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
+export class NodeBinExpr {
+  public constructor(
+    public value:
+      | NodeBinExprAdd
+      | NodeBinExprMulti
+      | NodeBinExprSub
+      | NodeBinExprDiv
+  ) {}
+}
+
+export class NodeTerm {
+  public constructor(
+    public value: NodeTermIntLit | NodeTermIdent | NodeTermParen
+  ) {}
+}
+
+export class NodeExpr {
+  public constructor(public value: NodeTerm | NodeBinExpr) {}
+}
+
+export class NodeStmtLet {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodeStmtExit {
+  public constructor(public expr: NodeExpr) {}
+}
+
+export class NodeStmt {
+  public constructor(public value: NodeStmtExit | NodeStmtLet) {}
+}
+
+export class NodeProg {
+  public constructor(public stmts: NodeStmt[]) {}
+}

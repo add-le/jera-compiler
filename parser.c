@@ -146,8 +146,17 @@ NodeTerm *_parse_term() {
       fprintf(stderr, "Failed to allocated memory for node_term\n");
       exit(EXIT_FAILURE);
     }
+
+    NodeTermIntLit *node_term_int_lit =
+        (NodeTermIntLit *)malloc(sizeof(NodeTermIntLit));
+    if (node_term_int_lit == NULL) {
+      fprintf(stderr, "Failed to allocated memory for node_term\n");
+      exit(EXIT_FAILURE);
+    }
+
     node_term->utype = NODE_TERM_INT_LIT;
-    node_term->value.int_lit->int_lit = _parser_consume(); // int_lit
+    node_term_int_lit->int_lit = _parser_consume(); // int_lit
+    node_term->value.int_lit = node_term_int_lit;
     return node_term;
   } else if (_parser_peek(0) != NULL && _parser_peek(0)->type == ident) {
     NodeTerm *node_term = (NodeTerm *)malloc(sizeof(NodeTerm));
