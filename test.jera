@@ -1,4 +1,1 @@
-let c = 4 + 22;
-let x = 11;
-let b = c + x + 12 + 13 + x + 11;
-exit(c + 1 + x + b);
+let a = 100 + 40;

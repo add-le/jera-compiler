@@ -11,11 +11,13 @@
 
 **expr**
 
-- _[term]_ _[bin_add]_
+- _[term]_
+- _[bin_expr_small]_
 
-**bin_add**
+**bin_expr_small**
 
-- \+ _[expr]_
+- _[expr]_ \+ _[expr]_
+- _[expr]_ \- _[expr]_
 - **ε**
 
 **term**

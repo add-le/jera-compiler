@@ -9,7 +9,10 @@ typedef enum {
   let,
   par_open,
   par_close,
-  plus
+  plus,
+  minus,
+  star,
+  slash
 } TokenType;
 
 typedef struct {
