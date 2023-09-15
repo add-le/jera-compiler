@@ -4,7 +4,7 @@
   "description": "The compiler for the JeraScript programming language.",
   "main": "main.ts",
   "scripts": {
-    "start": "npx ts-node main.ts"
+    "start": "rm -rf jera.s && npx ts-node main.ts"
   },
   "repository": {
     "url": "https://github.com/add-le/jera-compiler"

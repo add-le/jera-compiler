@@ -43,7 +43,7 @@ export class Producer {
 
   private produce_term(term: NodeTerm): void {
     if (term.value instanceof NodeTermIntLit) {
-      appendFileSync("jera.s", `\tmov ${term.value.int_lit.value} %rax\n`);
+      appendFileSync("jera.s", `\tmov $${term.value.int_lit.value}, %rax\n`);
       this.push("rax");
     } else if (term.value instanceof NodeTermIdent) {
       const curr_var: Var | undefined = this.vars.get(
@@ -57,7 +57,7 @@ export class Producer {
         "jera.s",
         `\tmov ${
           (this.stack_size - 1 - curr_var.stack_location) * 8
-        }(%rsp) %rax\n`
+        }(%rsp), %rax\n`
       );
       this.push("rax");
     } else if (term.value instanceof NodeTermParen) {
@@ -71,28 +71,28 @@ export class Producer {
       this.produce_expr(bin_expr.value.lhs);
       this.pop("rax");
       this.pop("rbx");
-      appendFileSync("jera.s", "\tadd %rax %rbx\n");
-      this.push("rax");
+      appendFileSync("jera.s", "\tadd %rax, %rbx\n");
+      this.push("rbx");
     } else if (bin_expr.value instanceof NodeBinExprSub) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop("rax");
       this.pop("rbx");
-      appendFileSync("jera.s", "\tsub %rax %rbx\n");
+      appendFileSync("jera.s", "\tsub %rbx, %rax\n");
       this.push("rax");
     } else if (bin_expr.value instanceof NodeBinExprDiv) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop("rax");
       this.pop("rbx");
-      appendFileSync("jera.s", "\tmulq %rbx\n");
+      appendFileSync("jera.s", "\tdivq %rbx\n");
       this.push("rax");
     } else if (bin_expr.value instanceof NodeBinExprMulti) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop("rax");
       this.pop("rbx");
-      appendFileSync("jera.s", "\tdivq %rbx\n");
+      appendFileSync("jera.s", "\tmulq %rbx\n");
       this.push("rax");
     }
   }
@@ -106,10 +106,9 @@ export class Producer {
   }
 
   private produce_stmt(stmt: NodeStmt): void {
-    console.log("loggy", stmt.value, stmt.value.constructor.name);
     if (stmt.value instanceof NodeStmtExit) {
       this.produce_expr(stmt.value.expr);
-      appendFileSync("jera.s", "\tmov $60, %%rax\n");
+      appendFileSync("jera.s", "\tmov $60, %rax\n");
       this.pop("rdi");
       appendFileSync("jera.s", "\tsyscall\n");
     } else if (stmt.value instanceof NodeStmtLet) {
@@ -140,8 +139,8 @@ export class Producer {
       this.produce_stmt(stmt);
     }
 
-    appendFileSync("jera.s", "\tmov $60, %%rax\n");
-    appendFileSync("jera.s", "\tmov $0, %%rdi\n");
+    appendFileSync("jera.s", "\tmov $60, %rax\n");
+    appendFileSync("jera.s", "\tmov $0, %rdi\n");
     appendFileSync("jera.s", "\tsyscall\n");
   }
 }

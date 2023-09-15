@@ -11,6 +11,9 @@ import {
   NodeStmtExit,
   NodeStmtLet,
   NodeTerm,
+  NodeTermIdent,
+  NodeTermIntLit,
+  NodeTermParen,
 } from "./node";
 import { Token, TokenType } from "./token";
 
@@ -49,19 +52,16 @@ export class Parser {
 
   private parse_term(): NodeTerm | null {
     if (this.peek() != null && this.peek()?.type === TokenType.int_lit) {
-      const node_term: NodeTerm = {
-        value: {
-          int_lit: this.consume(),
-        },
-      };
+      const node_term: NodeTerm = new NodeTerm(
+        new NodeTermIntLit(this.consume())
+      );
 
       return node_term;
     } else if (this.peek() != null && this.peek()?.type === TokenType.ident) {
-      const node_term: NodeTerm = {
-        value: {
-          ident: this.consume(),
-        },
-      };
+      const node_term: NodeTerm = new NodeTerm(
+        new NodeTermIdent(this.consume())
+      );
+
       return node_term;
     } else if (
       this.peek(0) != null &&
@@ -79,11 +79,7 @@ export class Parser {
       }
 
       this.consume();
-      const node_term: NodeTerm = {
-        value: {
-          expr: node_expr,
-        },
-      };
+      const node_term: NodeTerm = new NodeTerm(new NodeTermParen(node_expr));
 
       return node_term;
     } else {
@@ -97,9 +93,7 @@ export class Parser {
       return null;
     }
 
-    const expr_lhs: NodeExpr = {
-      value: lhs,
-    };
+    const expr_lhs: NodeExpr = new NodeExpr(lhs);
 
     while (true) {
       const curr_token: Token | null = this.peek();
@@ -123,50 +117,19 @@ export class Parser {
         process.exit(EXIT_FAILURE);
       }
 
+      const clone = Object.assign<NodeExpr, NodeExpr>(
+        Object.create(Object.getPrototypeOf(expr_lhs)),
+        expr_lhs
+      );
+
       if (op.type === TokenType.plus) {
-        const node_bin_expr_add: NodeBinExprAdd = {
-          lhs: structuredClone<NodeExpr>(expr_lhs),
-          rhs: expr_rhs,
-        };
-
-        const node_bin_expr: NodeBinExpr = {
-          value: node_bin_expr_add,
-        };
-
-        expr_lhs.value = node_bin_expr;
+        expr_lhs.value = new NodeBinExpr(new NodeBinExprAdd(clone, expr_rhs));
       } else if (op.type === TokenType.star) {
-        const node_bin_expr_multi: NodeBinExprMulti = {
-          lhs: structuredClone<NodeExpr>(expr_lhs),
-          rhs: expr_rhs,
-        };
-
-        const node_bin_expr: NodeBinExpr = {
-          value: node_bin_expr_multi,
-        };
-
-        expr_lhs.value = node_bin_expr;
+        expr_lhs.value = new NodeBinExpr(new NodeBinExprMulti(clone, expr_rhs));
       } else if (op.type === TokenType.slash) {
-        const node_bin_expr_div: NodeBinExprDiv = {
-          lhs: structuredClone<NodeExpr>(expr_lhs),
-          rhs: expr_rhs,
-        };
-
-        const node_bin_expr: NodeBinExpr = {
-          value: node_bin_expr_div,
-        };
-
-        expr_lhs.value = node_bin_expr;
+        expr_lhs.value = new NodeBinExpr(new NodeBinExprDiv(clone, expr_rhs));
       } else if (op.type === TokenType.minus) {
-        const node_bin_expr_sub: NodeBinExprSub = {
-          lhs: structuredClone<NodeExpr>(expr_lhs),
-          rhs: expr_rhs,
-        };
-
-        const node_bin_expr: NodeBinExpr = {
-          value: node_bin_expr_sub,
-        };
-
-        expr_lhs.value = node_bin_expr;
+        expr_lhs.value = new NodeBinExpr(new NodeBinExprSub(clone, expr_rhs));
       } else {
         console.error("Unreachable");
         process.exit(EXIT_FAILURE);
@@ -176,7 +139,7 @@ export class Parser {
     return expr_lhs;
   }
 
-  private parse_stmt(tokens: Token[]): NodeStmt | null {
+  private parse_stmt(): NodeStmt | null {
     if (
       this.peek() != null &&
       this.peek()?.type === TokenType.exit &&
@@ -188,10 +151,7 @@ export class Parser {
 
       const node_expr: NodeExpr | null = this.parse_expr(0);
       if (node_expr != null) {
-        const node_stmt_exit: NodeStmtExit = { expr: node_expr };
-        const node_stmt: NodeStmt = {
-          value: node_stmt_exit,
-        };
+        const node_stmt: NodeStmt = new NodeStmt(new NodeStmtExit(node_expr));
 
         if (
           this.peek(0) == null ||
@@ -229,11 +189,6 @@ export class Parser {
         process.exit(EXIT_FAILURE);
       }
 
-      const node_stmt_let: NodeStmtLet = {
-        expr: node_expr,
-        ident: ident,
-      };
-
       if (this.peek() == null || this.peek()?.type !== TokenType.semi_colon) {
         console.error("Missing ';'");
         process.exit(EXIT_FAILURE);
@@ -241,9 +196,9 @@ export class Parser {
         this.consume();
       }
 
-      const node_stmt: NodeStmt = {
-        value: node_stmt_let,
-      };
+      const node_stmt: NodeStmt = new NodeStmt(
+        new NodeStmtLet(ident, node_expr)
+      );
 
       return node_stmt;
     }
@@ -252,12 +207,10 @@ export class Parser {
   }
 
   public parser(): NodeProg {
-    const node_prog: NodeProg = {
-      stmts: [],
-    };
+    const node_prog: NodeProg = new NodeProg([]);
 
     while (this.peek() != null) {
-      const node_stmt = this.parse_stmt(this.tokens);
+      const node_stmt = this.parse_stmt();
       if (node_stmt != null) {
         node_prog.stmts.push(node_stmt);
       } else {

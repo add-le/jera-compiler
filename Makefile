@@ -14,5 +14,9 @@ test:
 	gcc -c jera.s
 	ld jera.o
 
+ts:
+	gcc -c jera.s
+	ld jera.o
+
 clear:
 	rm -rf *.o

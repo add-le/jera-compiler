@@ -134,8 +134,6 @@ NodeExpr *_parser_copy(NodeExpr *expr) {
     }
   }
 
-  printf("logget 11 %p\n", node_expr);
-
   return node_expr;
 }
 
@@ -164,8 +162,17 @@ NodeTerm *_parse_term() {
       fprintf(stderr, "Failed to allocated memory for node_term\n");
       exit(EXIT_FAILURE);
     }
+
+    NodeTermIdent *node_term_ident =
+        (NodeTermIdent *)malloc(sizeof(NodeTermIdent));
+    if (node_term_ident == NULL) {
+      fprintf(stderr, "Failed to allocated memory for node_term_ident\n");
+      exit(EXIT_FAILURE);
+    }
+
+    node_term_ident->ident = _parser_consume(); // ident
     node_term->utype = NODE_TERM_IDENT;
-    node_term->value.ident->ident = _parser_consume(); // ident
+    node_term->value.ident = node_term_ident;
     return node_term;
   } else if (_parser_peek(0) != NULL && _parser_peek(0)->type == par_open) {
     NodeExpr *node_expr = _parse_expr(0);
@@ -207,8 +214,6 @@ NodeExpr *_parse_expr(int min_prec) {
     return NULL;
   }
 
-  printf("lhs %s \n", lhs->value.int_lit->int_lit->value);
-
   NodeExpr *expr_lhs = (NodeExpr *)malloc(sizeof(NodeExpr));
   if (expr_lhs == NULL) {
     fprintf(stderr, "Failed to allocated memory for expr_lhs\n");
@@ -223,8 +228,6 @@ NodeExpr *_parse_expr(int min_prec) {
   while (true) {
     Token *curr_token = _parser_peek(0);
 
-    printf("token ici %d %s\n", curr_token->type, curr_token->value);
-
     int prec = -1;
     if (curr_token != NULL) {
       prec = _parser_bin_prec(curr_token->type);
@@ -235,23 +238,16 @@ NodeExpr *_parse_expr(int min_prec) {
       break;
     }
 
-    printf("token %d\n", _parser_bin_prec(curr_token->type));
-
     Token *op = _parser_consume();
     int next_min_prec = prec + 1;
 
     puts("ici");
     NodeExpr *expr_rhs = _parse_expr(next_min_prec);
 
-    printf("rhs %s \n", expr_rhs->value.bin_expr->value.bin_expr_add->lhs->value
-                            .term->value.int_lit->int_lit->value);
-
     if (expr_rhs == NULL) {
       fprintf(stderr, "Unable to parse expression\n");
       exit(EXIT_FAILURE);
     }
-
-    printf("expr rhs %p \n", expr_rhs);
 
     NodeBinExpr *expr = (NodeBinExpr *)malloc(sizeof(NodeBinExpr));
     if (expr == NULL) {
@@ -267,14 +263,8 @@ NodeExpr *_parse_expr(int min_prec) {
         exit(EXIT_FAILURE);
       }
 
-      printf("rhs III %s \n", expr_rhs->value.bin_expr->value.bin_expr_add->lhs
-                                  ->value.term->value.int_lit->int_lit->value);
-
-      // expr_lhs2 = _parser_copy(expr_lhs);
-      expr_lhs2 = expr_lhs;
-
-      printf("rhs IV %s \n", expr_rhs->value.bin_expr->value.bin_expr_add->lhs
-                                 ->value.term->value.int_lit->int_lit->value);
+      expr_lhs2 = _parser_copy(expr_lhs);
+      // expr_lhs2 = expr_lhs;
 
       if (expr_lhs2 == NULL) {
         fprintf(stderr, "Failed to copy expr_lhs\n");
@@ -285,9 +275,6 @@ NodeExpr *_parse_expr(int min_prec) {
 
       add->lhs = expr_lhs2;
       add->rhs = expr_rhs;
-
-      printf("rhs II %s \n", add->rhs->value.bin_expr->value.bin_expr_add->lhs
-                                 ->value.term->value.int_lit->int_lit->value);
 
       expr->utype = NODE_BIN_EXPR_BIN_EXPR_ADD;
       expr->value.bin_expr_add = add;
@@ -337,18 +324,10 @@ NodeExpr *_parse_expr(int min_prec) {
     expr_lhs->value.bin_expr = expr;
   }
 
-  // printf(
-  //     "finto %s %p \n",
-  //     expr_lhs->value.bin_expr->value.bin_expr_add->lhs->value.term->value
-  //         .int_lit->int_lit->value,
-  //     expr_lhs->value.bin_expr->value.bin_expr_add->rhs->value.bin_expr->value
-  //         .bin_expr_add->lhs->value.term->value.int_lit->int_lit->value);
-  puts("fin");
-
   return expr_lhs;
 }
 
-NodeStmt *_parse_stmt(array *tokens) {
+NodeStmt *_parse_stmt() {
   NodeExpr *node_expr = NULL;
 
   if (_parser_peek(0) != NULL && _parser_peek(0)->type == _exit &&
@@ -455,7 +434,7 @@ NodeProg *parser(array *tokens) {
   NodeStmt *node_stmt;
 
   while (_parser_peek(0) != NULL) {
-    node_stmt = _parse_stmt(tokens);
+    node_stmt = _parse_stmt();
     if (node_stmt != NULL) {
       array_push(node_prog->stmts, node_stmt);
     } else {
