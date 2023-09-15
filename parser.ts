@@ -64,16 +64,17 @@ export class Parser {
 
       return node_term;
     } else if (
-      this.peek(0) != null &&
+      this.peek() != null &&
       this.peek()?.type === TokenType.par_open
     ) {
+      this.consume();
       const node_expr: NodeExpr | null = this.parse_expr();
       if (node_expr == null) {
         console.error("Expected expression");
         process.exit(EXIT_FAILURE);
       }
 
-      if (this.peek() == null) {
+      if (this.peek() == null || this.peek()?.type !== TokenType.par_close) {
         console.error("Expected ')'");
         process.exit(EXIT_FAILURE);
       }
