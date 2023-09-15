@@ -1,2 +1,10 @@
-let x = (22 + 11) * 3;
-exit(x);
+let x = 100;
+
+{
+    let y = 22;
+}
+
+let y = 33;
+
+
+exit(x + y);

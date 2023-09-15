@@ -10,6 +10,7 @@ import {
   NodeStmt,
   NodeStmtExit,
   NodeStmtLet,
+  NodeStmtScope,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -202,9 +203,30 @@ export class Parser {
       );
 
       return node_stmt;
-    }
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.curly_open
+    ) {
+      this.consume(); // {
+      const stmts: NodeStmt[] = [];
 
-    return null;
+      let stmt = this.parse_stmt();
+      while (stmt != null) {
+        stmts.push(stmt);
+        stmt = this.parse_stmt();
+      }
+
+      if (this.peek() == null || this.peek()?.type !== TokenType.curly_close) {
+        console.error("Missing '}'");
+        process.exit(EXIT_FAILURE);
+      }
+
+      this.consume(); // }
+
+      return new NodeStmt(new NodeStmtScope(stmts));
+    } else {
+      return null;
+    }
   }
 
   public parser(): NodeProg {

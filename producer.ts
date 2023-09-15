@@ -11,6 +11,7 @@ import {
   NodeStmt,
   NodeStmtExit,
   NodeStmtLet,
+  NodeStmtScope,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -24,7 +25,8 @@ type Var = {
 export class Producer {
   private root: NodeProg;
   private vars: Map<string, Var>;
-  private stack_size = 0;
+  private stack_size: number = 0;
+  private scopes: number[] = [];
 
   public constructor(root: NodeProg) {
     this.root = root;
@@ -129,7 +131,29 @@ export class Producer {
           process.exit(EXIT_FAILURE);
         }
       }
+    } else if (stmt.value instanceof NodeStmtScope) {
+      this.begin_scope();
+      for (const statement of stmt.value.stmts) {
+        this.produce_stmt(statement);
+      }
+      this.end_scope();
     }
+  }
+
+  private begin_scope(): void {
+    this.scopes.push(this.vars.size);
+  }
+
+  private end_scope(): void {
+    const pop_count: number = this.vars.size - this.scopes.length;
+    appendFileSync("jera.s", `\tadd $${pop_count * 8}, %rsp\n`);
+    this.stack_size -= pop_count;
+    const vars = Array.from(this.vars);
+    for (let i: number = 0; i < pop_count; i++) {
+      vars.pop();
+    }
+    this.vars = new Map(vars);
+    this.scopes.pop();
   }
 
   public producer(): void {

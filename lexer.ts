@@ -84,6 +84,18 @@ export class Lexer {
           value: null,
         });
         this.consume();
+      } else if (this.peek() === "{") {
+        tokens.push({
+          type: TokenType.curly_open,
+          value: null,
+        });
+        this.consume();
+      } else if (this.peek() === "}") {
+        tokens.push({
+          type: TokenType.curly_close,
+          value: null,
+        });
+        this.consume();
       } else if (this.peek() === "/") {
         tokens.push({
           type: TokenType.slash,
