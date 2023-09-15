@@ -45,6 +45,12 @@ export class Lexer {
             value: null,
           });
           buffer = [];
+        } else if (buffer.join("") === "if") {
+          tokens.push({
+            type: TokenType.if,
+            value: null,
+          });
+          buffer = [];
         } else {
           tokens.push({
             type: TokenType.ident,

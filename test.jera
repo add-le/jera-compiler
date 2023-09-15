@@ -1,10 +1,16 @@
 let x = 100;
 
-{
-    let y = 22;
+if (x) {
+    let a = 200;
+    exit(200);
 }
 
+{
+    let y = 22;
+    exit(y);
+}
 let y = 33;
+
 
 
 exit(x + y);

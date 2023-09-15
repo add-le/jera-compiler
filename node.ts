@@ -56,16 +56,20 @@ export class NodeStmtExit {
   public constructor(public expr: NodeExpr) {}
 }
 
-export class NodeStmtScope {
-  public constructor(public stmts: NodeStmt[]) {}
-}
-
 export class NodeStmt {
   public constructor(
-    public value: NodeStmtExit | NodeStmtLet | NodeStmtScope
+    public value: NodeStmtExit | NodeStmtLet | NodeScope | NodeStmtIf
   ) {}
+}
+
+export class NodeScope {
+  public constructor(public stmts: NodeStmt[]) {}
 }
 
 export class NodeProg {
   public constructor(public stmts: NodeStmt[]) {}
+}
+
+export class NodeStmtIf {
+  public constructor(public expr: NodeExpr, public scope: NodeScope) {}
 }

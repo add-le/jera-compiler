@@ -10,11 +10,12 @@ import {
   NodeStmt,
   NodeStmtExit,
   NodeStmtLet,
-  NodeStmtScope,
+  NodeScope,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
   NodeTermParen,
+  NodeStmtIf,
 } from "./node";
 import { Token, TokenType } from "./token";
 
@@ -161,7 +162,7 @@ export class Parser {
           this.peek(1) == null ||
           this.peek(1)?.type !== TokenType.semi_colon
         ) {
-          console.error("Missing ')' or ';'");
+          console.error("Expected ')' or ';'");
           process.exit(EXIT_FAILURE);
         } else {
           this.consume();
@@ -192,7 +193,7 @@ export class Parser {
       }
 
       if (this.peek() == null || this.peek()?.type !== TokenType.semi_colon) {
-        console.error("Missing ';'");
+        console.error("Expected ';'");
         process.exit(EXIT_FAILURE);
       } else {
         this.consume();
@@ -207,6 +208,38 @@ export class Parser {
       this.peek() != null &&
       this.peek()?.type === TokenType.curly_open
     ) {
+      const scope: NodeScope | null = this.parse_scope();
+      if (scope == null) {
+        console.error("Invalid scope");
+        process.exit(EXIT_FAILURE);
+      }
+      return new NodeStmt(scope);
+    } else if (this.peek() != null && this.peek()?.type === TokenType.if) {
+      this.consume(); //if
+      this.try_consume(TokenType.par_open, "Expected '('");
+
+      const expr: NodeExpr | null = this.parse_expr();
+      if (expr == null) {
+        console.error("Expected expression");
+        process.exit(EXIT_FAILURE);
+      }
+
+      this.try_consume(TokenType.par_close, "Expected ')'");
+
+      const scope: NodeScope | null = this.parse_scope();
+      if (scope == null) {
+        console.error("Invalid scope");
+        process.exit(EXIT_FAILURE);
+      }
+
+      return new NodeStmt(new NodeStmtIf(expr, scope));
+    } else {
+      return null;
+    }
+  }
+
+  private parse_scope(): NodeScope | null {
+    if (this.peek() != null && this.peek()?.type === TokenType.curly_open) {
       this.consume(); // {
       const stmts: NodeStmt[] = [];
 
@@ -217,15 +250,24 @@ export class Parser {
       }
 
       if (this.peek() == null || this.peek()?.type !== TokenType.curly_close) {
-        console.error("Missing '}'");
+        console.error("Expected '}'");
         process.exit(EXIT_FAILURE);
       }
 
       this.consume(); // }
 
-      return new NodeStmt(new NodeStmtScope(stmts));
+      return new NodeScope(stmts);
     } else {
       return null;
+    }
+  }
+
+  private try_consume(type: TokenType, msg: string): Token | never {
+    if (this.peek() == null || this.peek()?.type !== type) {
+      console.error(msg);
+      process.exit(EXIT_FAILURE);
+    } else {
+      return this.consume();
     }
   }
 

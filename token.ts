@@ -12,7 +12,8 @@ export enum TokenType {
   star,
   slash,
   curly_open,
-  curly_close
+  curly_close,
+  if,
 }
 
 export type Token = {

@@ -8,27 +8,33 @@
 
 - exit(_[expr]_);
 - let **ident** = _[expr]_;
+- _[scope]_
+- if (_[expr]_) _[scope]_
+
+**scope**
+
+- {_[stmt]\*_}
 
 **expr**
 
 - _[term]_
-- _[bin_expr_small]_
+- _[bin_expr]_
 
-**bin_expr_small**
+**bin_expr**
 
-- _[expr]_ \+ _[expr]_
-- _[expr]_ \- _[expr]_
-- **ε**
+- _[expr]_ \+ _[expr]_ <sub>prec = 0</sub>
+- _[expr]_ \- _[expr]_ <sub>prec = 0<sub>
+- _[expr]_ \* _[expr]_ <sub>prec = 1<sub>
+- _[expr]_ / _[expr]_ <sub>prec = 1<sub>
 
 **term**
 
 - **int_lit**
 - **ident**
+- (_[expr]_)
 
 ## Terminaux
 
 **ident** &rarr; /nom de la variable/
 
 **int_lit** &rarr; /nombre entier/
-
-**ε** &rarr; /retour null/
