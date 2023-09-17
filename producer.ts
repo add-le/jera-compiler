@@ -13,6 +13,7 @@ import {
   NodeStmtExit,
   NodeStmtIf,
   NodeStmtLet,
+  NodeStmtPrint,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -28,6 +29,7 @@ export class Producer {
   private vars: Map<string, Var>;
   private stack_size: number = 0;
   private label_count: number = 0;
+  private string_count: number = 0;
   private scopes: number[] = [];
   private filename: string = 'jera.s';
 
@@ -153,6 +155,9 @@ export class Producer {
       appendFileSync(this.filename, `\tjz ${label}\n`);
       this.produce_scope(stmt.value.scope);
       appendFileSync(this.filename, `${label}:\n`);
+    } else if (stmt.value instanceof NodeStmtPrint) {
+      console.error('Not implemented');
+      process.exit(EXIT_FAILURE);
     }
   }
 
@@ -178,6 +183,10 @@ export class Producer {
     }
     this.vars = new Map(vars);
     this.scopes.pop();
+  }
+
+  private create_string(): string {
+    return `string${this.string_count++}`;
   }
 
   private create_label(): string {

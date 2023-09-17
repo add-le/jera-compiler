@@ -3,8 +3,8 @@ import { EXIT_FAILURE } from './constants';
 import { Lexer } from './lexer';
 import { NodeProg } from './node';
 import { Parser } from './parser';
-import { Token } from './token';
 import { Producer } from './producer';
+import { Token } from './token';
 
 if (process.argv.length !== 3) {
   console.error('Incorrect usage. Correct usage is:\nteddy <file.ty>');

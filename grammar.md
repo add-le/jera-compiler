@@ -7,6 +7,7 @@
 **stmt**
 
 - exit(_[expr]_);
+- print(_[expr]_);
 - let **ident** = _[expr]_;
 - _[scope]_
 - if (_[expr]_) _[scope]_

@@ -14,6 +14,7 @@ export enum TokenType {
   curly_open,
   curly_close,
   if,
+  print,
 }
 
 export type Token = {

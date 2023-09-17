@@ -4,7 +4,7 @@
   "description": "The compiler for the JeraScript programming language.",
   "main": "main.ts",
   "scripts": {
-    "start": "rm -rf jera.s && npx ts-node main.ts test.jera",
+    "start": "rm -rf test.s && npx ts-node main.ts test.jera",
     "all": "npm run start && make ts && ./a.out; echo $?",
     "test": "npx jest -i"
   },

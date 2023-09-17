@@ -15,8 +15,12 @@ test:
 	ld jera.o
 
 ts:
-	gcc -c jera.s
-	ld jera.o
+	gcc -c test.s
+	ld test.o
+
+print:
+	gcc -c print.s
+	ld print.o
 
 clear:
 	rm -rf *.o

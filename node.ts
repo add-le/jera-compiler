@@ -1,4 +1,4 @@
-import { Token } from "./token";
+import { Token } from './token';
 
 export class NodeTermIntLit {
   public constructor(public int_lit: Token) {}
@@ -58,7 +58,12 @@ export class NodeStmtExit {
 
 export class NodeStmt {
   public constructor(
-    public value: NodeStmtExit | NodeStmtLet | NodeScope | NodeStmtIf
+    public value:
+      | NodeStmtExit
+      | NodeStmtPrint
+      | NodeStmtLet
+      | NodeScope
+      | NodeStmtIf
   ) {}
 }
 
@@ -72,4 +77,8 @@ export class NodeProg {
 
 export class NodeStmtIf {
   public constructor(public expr: NodeExpr, public scope: NodeScope) {}
+}
+
+export class NodeStmtPrint {
+  public constructor(public expr: NodeExpr) {}
 }

@@ -1,3 +1,4 @@
+/* eslint-disable quotes */
 /* eslint-disable indent */
 import { EXIT_FAILURE } from './constants';
 import {
@@ -8,15 +9,16 @@ import {
   NodeBinExprSub,
   NodeExpr,
   NodeProg,
+  NodeScope,
   NodeStmt,
   NodeStmtExit,
+  NodeStmtIf,
   NodeStmtLet,
-  NodeScope,
+  NodeStmtPrint,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
   NodeTermParen,
-  NodeStmtIf,
 } from './node';
 import { Token, TokenType } from './token';
 
@@ -99,6 +101,7 @@ export class Parser {
 
     const expr_lhs: NodeExpr = new NodeExpr(lhs);
 
+    // eslint-disable-next-line no-constant-condition
     while (true) {
       const curr_token: Token | null = this.peek();
 
@@ -234,6 +237,25 @@ export class Parser {
       }
 
       return new NodeStmt(new NodeStmtIf(expr, scope));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.print &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.par_open
+    ) {
+      this.consume(); // print
+      this.consume(); // (
+
+      const expr: NodeExpr | null = this.parse_expr();
+      if (expr == null) {
+        console.error('Expected expression');
+        process.exit(EXIT_FAILURE);
+      }
+
+      this.try_consume(TokenType.par_close, "Expected ')'");
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+
+      return new NodeStmt(new NodeStmtPrint(expr));
     } else {
       return null;
     }
