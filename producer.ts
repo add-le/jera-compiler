@@ -134,17 +134,24 @@ export class Producer {
         }
       }
     } else if (stmt.value instanceof NodeScope) {
-      this.begin_scope();
-      for (const statement of stmt.value.stmts) {
-        this.produce_stmt(statement);
-      }
-      this.end_scope();
+      this.produce_scope(stmt.value);
     } else if (stmt.value instanceof NodeStmtIf) {
       this.produce_expr(stmt.value.expr);
       this.pop('rax');
       const label = this.create_label();
       appendFileSync('jera.s', '\ttest %rax, %rax\n');
+      appendFileSync('jera.s', `\tjz ${label}\n`);
+      this.produce_scope(stmt.value.scope);
+      appendFileSync('jera.s', `${label}:\n`);
     }
+  }
+
+  private produce_scope(scope: NodeScope): void {
+    this.begin_scope();
+    for (const statement of scope.stmts) {
+      this.produce_stmt(statement);
+    }
+    this.end_scope();
   }
 
   private begin_scope(): void {
