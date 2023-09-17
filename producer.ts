@@ -4,6 +4,8 @@ import {
   NodeBinExpr,
   NodeBinExprAdd,
   NodeBinExprDiv,
+  NodeBinExprGreater,
+  NodeBinExprLesser,
   NodeBinExprMulti,
   NodeBinExprSub,
   NodeExpr,
@@ -29,7 +31,6 @@ export class Producer {
   private vars: Map<string, Var>;
   private stack_size: number = 0;
   private label_count: number = 0;
-  private string_count: number = 0;
   private scopes: number[] = [];
   private filename: string = 'jera.s';
 
@@ -110,6 +111,26 @@ export class Producer {
       this.pop('rbx');
       appendFileSync(this.filename, '\tmulq %rbx\n');
       this.push('rax');
+    } else if (bin_expr.value instanceof NodeBinExprGreater) {
+      this.produce_expr(bin_expr.value.rhs);
+      this.produce_expr(bin_expr.value.lhs);
+      this.pop('rax');
+      this.pop('rbx');
+      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
+      appendFileSync(this.filename, '\tmov $1, %rax\n');
+      appendFileSync(this.filename, '\tmov $0, %rbx\n');
+      appendFileSync(this.filename, '\tcmovbe %rbx, %rax\n');
+      this.push('rax');
+    } else if (bin_expr.value instanceof NodeBinExprLesser) {
+      this.produce_expr(bin_expr.value.rhs);
+      this.produce_expr(bin_expr.value.lhs);
+      this.pop('rax');
+      this.pop('rbx');
+      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
+      appendFileSync(this.filename, '\tmov $1, %rax\n');
+      appendFileSync(this.filename, '\tmov $0, %rbx\n');
+      appendFileSync(this.filename, '\tcmovae %rbx, %rax\n');
+      this.push('rax');
     }
   }
 
@@ -174,7 +195,8 @@ export class Producer {
   }
 
   private end_scope(): void {
-    const pop_count: number = this.vars.size - this.scopes.length;
+    const pop_count: number =
+      this.vars.size - this.scopes[this.scopes.length - 1];
     appendFileSync(this.filename, `\tadd $${pop_count * 8}, %rsp\n`);
     this.stack_size -= pop_count;
     const vars = Array.from(this.vars);
@@ -183,10 +205,6 @@ export class Producer {
     }
     this.vars = new Map(vars);
     this.scopes.pop();
-  }
-
-  private create_string(): string {
-    return `string${this.string_count++}`;
   }
 
   private create_label(): string {

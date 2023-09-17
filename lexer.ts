@@ -126,6 +126,18 @@ export class Lexer {
           value: null,
         });
         this.consume();
+      } else if (this.peek() === '>') {
+        tokens.push({
+          type: TokenType.greater,
+          value: null,
+        });
+        this.consume();
+      } else if (this.peek() === '<') {
+        tokens.push({
+          type: TokenType.lesser,
+          value: null,
+        });
+        this.consume();
       } else if (this.peek()?.match(/[0-9]/)) {
         buffer.push(this.consume());
 

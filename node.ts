@@ -28,6 +28,22 @@ export class NodeBinExprAdd {
   public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
 }
 
+export class NodeBinExprGreater {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
+export class NodeBinExprLesser {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
+export class NodeBinExprGreaterEqual {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
+export class NodeBinExprLesserEqual {
+  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+}
+
 export class NodeBinExpr {
   public constructor(
     public value:
@@ -35,6 +51,10 @@ export class NodeBinExpr {
       | NodeBinExprMulti
       | NodeBinExprSub
       | NodeBinExprDiv
+      | NodeBinExprGreater
+      | NodeBinExprLesser
+      | NodeBinExprGreaterEqual
+      | NodeBinExprLesserEqual
   ) {}
 }
 

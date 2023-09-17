@@ -5,6 +5,8 @@ import {
   NodeBinExpr,
   NodeBinExprAdd,
   NodeBinExprDiv,
+  NodeBinExprGreater,
+  NodeBinExprLesser,
   NodeBinExprMulti,
   NodeBinExprSub,
   NodeExpr,
@@ -44,12 +46,15 @@ export class Parser {
 
   private bin_prec(type: TokenType): number | null {
     switch (type) {
+      case TokenType.lesser:
+      case TokenType.greater:
+        return 0;
       case TokenType.plus:
       case TokenType.minus:
-        return 0;
+        return 1;
       case TokenType.star:
       case TokenType.slash:
-        return 1;
+        return 2;
       default:
         return null;
     }
@@ -137,6 +142,14 @@ export class Parser {
         expr_lhs.value = new NodeBinExpr(new NodeBinExprDiv(clone, expr_rhs));
       } else if (op.type === TokenType.minus) {
         expr_lhs.value = new NodeBinExpr(new NodeBinExprSub(clone, expr_rhs));
+      } else if (op.type === TokenType.lesser) {
+        expr_lhs.value = new NodeBinExpr(
+          new NodeBinExprLesser(clone, expr_rhs)
+        );
+      } else if (op.type === TokenType.greater) {
+        expr_lhs.value = new NodeBinExpr(
+          new NodeBinExprGreater(clone, expr_rhs)
+        );
       } else {
         console.error('Unreachable');
         process.exit(EXIT_FAILURE);

@@ -92,3 +92,34 @@ describe('bin_expr_sub', () => {
     }
   });
 });
+
+describe('bin_expr_greater', () => {
+  it('int_lit: should return 50', async () => {
+    writeFileSync('tests/jest.jera', 'if(200 > 100){exit(50);}\nexit(10);');
+    try {
+      await execAsync(
+        'rm -rf tests/jest.s && npx ts-node main.ts tests/jest.jera && gcc -c tests/jest.s -o tests/jest.o && ld tests/jest.o -o tests/jest.out && ./tests/jest.out'
+      );
+      expect(true).toBe(false);
+    } catch (error) {
+      const err = <ErrorCode>error;
+      expect(err.code).toStrictEqual(50);
+    }
+  });
+
+  it('ident: should return 88', async () => {
+    writeFileSync(
+      'tests/jest.jera',
+      'let var_a = 11;\nlet var_b = 33;\nif(var_a > var_b){exit(22);}\nexit(88);'
+    );
+    try {
+      await execAsync(
+        'rm -rf tests/jest.s && npx ts-node main.ts tests/jest.jera && gcc -c tests/jest.s -o tests/jest.o && ld tests/jest.o -o tests/jest.out && ./tests/jest.out'
+      );
+      expect(true).toBe(false);
+    } catch (error) {
+      const err = <ErrorCode>error;
+      expect(err.code).toStrictEqual(88);
+    }
+  });
+});
