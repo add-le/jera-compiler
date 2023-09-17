@@ -9,8 +9,7 @@ if (x) {
     let y = 22;
     exit(y);
 }
+
 let y = 33;
-
-
 
 exit(x + y);

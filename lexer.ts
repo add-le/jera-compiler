@@ -1,5 +1,5 @@
-import { EXIT_FAILURE } from "./constants";
-import { Token, TokenType } from "./token";
+import { EXIT_FAILURE } from './constants';
+import { Token, TokenType } from './token';
 
 export class Lexer {
   private src: string;
@@ -33,19 +33,19 @@ export class Lexer {
           buffer.push(this.consume());
         }
 
-        if (buffer.join("") === "exit") {
+        if (buffer.join('') === 'exit') {
           tokens.push({
             type: TokenType.exit,
             value: null,
           });
           buffer = [];
-        } else if (buffer.join("") === "let") {
+        } else if (buffer.join('') === 'let') {
           tokens.push({
             type: TokenType.let,
             value: null,
           });
           buffer = [];
-        } else if (buffer.join("") === "if") {
+        } else if (buffer.join('') === 'if') {
           tokens.push({
             type: TokenType.if,
             value: null,
@@ -54,67 +54,67 @@ export class Lexer {
         } else {
           tokens.push({
             type: TokenType.ident,
-            value: buffer.join(""),
+            value: buffer.join(''),
           });
           buffer = [];
         }
       } else if (this.peek()?.match(/\s/)) {
         this.consume();
-      } else if (this.peek() === ";") {
+      } else if (this.peek() === ';') {
         tokens.push({
           type: TokenType.semi_colon,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "(") {
+      } else if (this.peek() === '(') {
         tokens.push({
           type: TokenType.par_open,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === ")") {
+      } else if (this.peek() === ')') {
         tokens.push({
           type: TokenType.par_close,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "+") {
+      } else if (this.peek() === '+') {
         tokens.push({
           type: TokenType.plus,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "-") {
+      } else if (this.peek() === '-') {
         tokens.push({
           type: TokenType.minus,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "{") {
+      } else if (this.peek() === '{') {
         tokens.push({
           type: TokenType.curly_open,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "}") {
+      } else if (this.peek() === '}') {
         tokens.push({
           type: TokenType.curly_close,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "/") {
+      } else if (this.peek() === '/') {
         tokens.push({
           type: TokenType.slash,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "*") {
+      } else if (this.peek() === '*') {
         tokens.push({
           type: TokenType.star,
           value: null,
         });
         this.consume();
-      } else if (this.peek() === "=") {
+      } else if (this.peek() === '=') {
         tokens.push({
           type: TokenType.eq,
           value: null,
@@ -129,12 +129,12 @@ export class Lexer {
 
         tokens.push({
           type: TokenType.int_lit,
-          value: buffer.join(""),
+          value: buffer.join(''),
         });
 
         buffer = [];
       } else {
-        console.error("Unrecognized token ", this.peek());
+        console.error('Unrecognized token ', this.peek());
         process.exit(EXIT_FAILURE);
       }
     }

@@ -1,4 +1,5 @@
-import { EXIT_FAILURE } from "./constants";
+/* eslint-disable indent */
+import { EXIT_FAILURE } from './constants';
 import {
   NodeBinExpr,
   NodeBinExprAdd,
@@ -16,8 +17,8 @@ import {
   NodeTermIntLit,
   NodeTermParen,
   NodeStmtIf,
-} from "./node";
-import { Token, TokenType } from "./token";
+} from './node';
+import { Token, TokenType } from './token';
 
 export class Parser {
   private index: number = 0;
@@ -72,7 +73,7 @@ export class Parser {
       this.consume();
       const node_expr: NodeExpr | null = this.parse_expr();
       if (node_expr == null) {
-        console.error("Expected expression");
+        console.error('Expected expression');
         process.exit(EXIT_FAILURE);
       }
 
@@ -116,7 +117,7 @@ export class Parser {
 
       const expr_rhs: NodeExpr | null = this.parse_expr(next_min_prec);
       if (expr_rhs == null) {
-        console.error("Unable to parse expression");
+        console.error('Unable to parse expression');
         process.exit(EXIT_FAILURE);
       }
 
@@ -134,7 +135,7 @@ export class Parser {
       } else if (op.type === TokenType.minus) {
         expr_lhs.value = new NodeBinExpr(new NodeBinExprSub(clone, expr_rhs));
       } else {
-        console.error("Unreachable");
+        console.error('Unreachable');
         process.exit(EXIT_FAILURE);
       }
     }
@@ -171,7 +172,7 @@ export class Parser {
 
         return node_stmt;
       } else {
-        console.error("Invalid expression");
+        console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
     } else if (
@@ -188,7 +189,7 @@ export class Parser {
       this.consume();
       const node_expr: NodeExpr | null = this.parse_expr(0);
       if (node_expr == null) {
-        console.error("Invalid expression");
+        console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
 
@@ -210,7 +211,7 @@ export class Parser {
     ) {
       const scope: NodeScope | null = this.parse_scope();
       if (scope == null) {
-        console.error("Invalid scope");
+        console.error('Invalid scope');
         process.exit(EXIT_FAILURE);
       }
       return new NodeStmt(scope);
@@ -220,7 +221,7 @@ export class Parser {
 
       const expr: NodeExpr | null = this.parse_expr();
       if (expr == null) {
-        console.error("Expected expression");
+        console.error('Expected expression');
         process.exit(EXIT_FAILURE);
       }
 
@@ -228,7 +229,7 @@ export class Parser {
 
       const scope: NodeScope | null = this.parse_scope();
       if (scope == null) {
-        console.error("Invalid scope");
+        console.error('Invalid scope');
         process.exit(EXIT_FAILURE);
       }
 
@@ -279,7 +280,7 @@ export class Parser {
       if (node_stmt != null) {
         node_prog.stmts.push(node_stmt);
       } else {
-        console.error("Invalid statement");
+        console.error('Invalid statement');
         process.exit(EXIT_FAILURE);
       }
     }

@@ -29,25 +29,35 @@ export class Producer {
   private stack_size: number = 0;
   private label_count: number = 0;
   private scopes: number[] = [];
+  private filename: string = 'jera.s';
 
-  public constructor(root: NodeProg) {
+  /**
+   *
+   * @param {NodeProg} root
+   * @param {string} filename Name of the assembly file produce.
+   */
+  public constructor(root: NodeProg, filename: string) {
     this.root = root;
     this.vars = new Map();
+    this.filename = filename.replace('.jera', '.s');
   }
 
   private pop(reg: string): void {
-    appendFileSync('jera.s', `\tpop %${reg}\n`);
+    appendFileSync(this.filename, `\tpop %${reg}\n`);
     this.stack_size--;
   }
 
   private push(reg: string): void {
-    appendFileSync('jera.s', `\tpush %${reg}\n`);
+    appendFileSync(this.filename, `\tpush %${reg}\n`);
     this.stack_size++;
   }
 
   private produce_term(term: NodeTerm): void {
     if (term.value instanceof NodeTermIntLit) {
-      appendFileSync('jera.s', `\tmov $${term.value.int_lit.value}, %rax\n`);
+      appendFileSync(
+        this.filename,
+        `\tmov $${term.value.int_lit.value}, %rax\n`
+      );
       this.push('rax');
     } else if (term.value instanceof NodeTermIdent) {
       const curr_var: Var | undefined = this.vars.get(
@@ -58,7 +68,7 @@ export class Producer {
         process.exit(EXIT_FAILURE);
       }
       appendFileSync(
-        'jera.s',
+        this.filename,
         `\tmov ${
           (this.stack_size - 1 - curr_var.stack_location) * 8
         }(%rsp), %rax\n`
@@ -75,28 +85,28 @@ export class Producer {
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync('jera.s', '\tadd %rax, %rbx\n');
+      appendFileSync(this.filename, '\tadd %rax, %rbx\n');
       this.push('rbx');
     } else if (bin_expr.value instanceof NodeBinExprSub) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync('jera.s', '\tsub %rbx, %rax\n');
+      appendFileSync(this.filename, '\tsub %rbx, %rax\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprDiv) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync('jera.s', '\tdivq %rbx\n');
+      appendFileSync(this.filename, '\tdivq %rbx\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprMulti) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync('jera.s', '\tmulq %rbx\n');
+      appendFileSync(this.filename, '\tmulq %rbx\n');
       this.push('rax');
     }
   }
@@ -112,9 +122,9 @@ export class Producer {
   private produce_stmt(stmt: NodeStmt): void {
     if (stmt.value instanceof NodeStmtExit) {
       this.produce_expr(stmt.value.expr);
-      appendFileSync('jera.s', '\tmov $60, %rax\n');
+      appendFileSync(this.filename, '\tmov $60, %rax\n');
       this.pop('rdi');
-      appendFileSync('jera.s', '\tsyscall\n');
+      appendFileSync(this.filename, '\tsyscall\n');
     } else if (stmt.value instanceof NodeStmtLet) {
       if (this.vars.has(stmt.value.ident.value ?? '')) {
         console.error(
@@ -139,10 +149,10 @@ export class Producer {
       this.produce_expr(stmt.value.expr);
       this.pop('rax');
       const label = this.create_label();
-      appendFileSync('jera.s', '\ttest %rax, %rax\n');
-      appendFileSync('jera.s', `\tjz ${label}\n`);
+      appendFileSync(this.filename, '\ttest %rax, %rax\n');
+      appendFileSync(this.filename, `\tjz ${label}\n`);
       this.produce_scope(stmt.value.scope);
-      appendFileSync('jera.s', `${label}:\n`);
+      appendFileSync(this.filename, `${label}:\n`);
     }
   }
 
@@ -160,7 +170,7 @@ export class Producer {
 
   private end_scope(): void {
     const pop_count: number = this.vars.size - this.scopes.length;
-    appendFileSync('jera.s', `\tadd $${pop_count * 8}, %rsp\n`);
+    appendFileSync(this.filename, `\tadd $${pop_count * 8}, %rsp\n`);
     this.stack_size -= pop_count;
     const vars = Array.from(this.vars);
     for (let i: number = 0; i < pop_count; i++) {
@@ -175,14 +185,14 @@ export class Producer {
   }
 
   public producer(): void {
-    appendFileSync('jera.s', '.global _start\n\n_start:\n');
+    appendFileSync(this.filename, '.global _start\n\n_start:\n');
 
     for (const stmt of this.root.stmts) {
       this.produce_stmt(stmt);
     }
 
-    appendFileSync('jera.s', '\tmov $60, %rax\n');
-    appendFileSync('jera.s', '\tmov $0, %rdi\n');
-    appendFileSync('jera.s', '\tsyscall\n');
+    appendFileSync(this.filename, '\tmov $60, %rax\n');
+    appendFileSync(this.filename, '\tmov $0, %rdi\n');
+    appendFileSync(this.filename, '\tsyscall\n');
   }
 }

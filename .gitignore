@@ -9,3 +9,7 @@ teddy
 jera
 *.o
 *.out
+
+# Tests
+jest.jera
+jest.s
