@@ -1,3 +1,4 @@
+/* eslint-disable indent */
 import { EXIT_FAILURE } from './constants';
 import { Token, TokenType } from './token';
 
@@ -5,8 +6,26 @@ export class Lexer {
   private src: string;
   private index: number = 0;
 
+  private symbol_to_token = new Map<string, TokenType>([
+    [';', TokenType.semi_colon],
+    ['(', TokenType.par_open],
+    [')', TokenType.par_close],
+    ['+', TokenType.plus],
+    ['-', TokenType.minus],
+    ['*', TokenType.star],
+    ['/', TokenType.slash],
+    ['=', TokenType.eq],
+    ['{', TokenType.curly_open],
+    ['}', TokenType.curly_close],
+    ['<', TokenType.lesser],
+    ['>', TokenType.greater],
+    ['\n', TokenType.newline],
+  ]);
+
   public constructor(src: string) {
-    this.src = src;
+    // Remove comment lines which start with '//'
+    this.src = src.replaceAll(/^\/\/.*$\n/gm, '');
+    console.log('logg', this.src);
   }
 
   private consume(): string {
@@ -66,75 +85,9 @@ export class Lexer {
         }
       } else if (this.peek()?.match(/\s/)) {
         this.consume();
-      } else if (this.peek() === ';') {
+      } else if (this.symbol_to_token.has(this.peek() ?? '')) {
         tokens.push({
-          type: TokenType.semi_colon,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '(') {
-        tokens.push({
-          type: TokenType.par_open,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === ')') {
-        tokens.push({
-          type: TokenType.par_close,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '+') {
-        tokens.push({
-          type: TokenType.plus,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '-') {
-        tokens.push({
-          type: TokenType.minus,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '{') {
-        tokens.push({
-          type: TokenType.curly_open,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '}') {
-        tokens.push({
-          type: TokenType.curly_close,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '/') {
-        tokens.push({
-          type: TokenType.slash,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '*') {
-        tokens.push({
-          type: TokenType.star,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '=') {
-        tokens.push({
-          type: TokenType.eq,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '>') {
-        tokens.push({
-          type: TokenType.greater,
-          value: null,
-        });
-        this.consume();
-      } else if (this.peek() === '<') {
-        tokens.push({
-          type: TokenType.lesser,
+          type: <TokenType>this.symbol_to_token.get(this.peek() ?? ''),
           value: null,
         });
         this.consume();

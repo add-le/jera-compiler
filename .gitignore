@@ -13,3 +13,6 @@ jera
 # Tests
 jest.jera
 jest.s
+
+# Asm
+test.s

@@ -1,8 +1,11 @@
 let a = 30;
 let b = 44;
 
-if (a < 10) {
-    exit(a);
+let c = (a + b - 10 * 2) / 4;
+
+if (c > 200) {
+    exit(244);
 }
 
-exit(b);
+exit(200);
+// exit(100);

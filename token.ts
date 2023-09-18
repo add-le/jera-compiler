@@ -19,6 +19,7 @@ export enum TokenType {
   lesser,
   greater_equal,
   lesser_equal,
+  newline,
 }
 
 export type Token = {
