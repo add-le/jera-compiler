@@ -35,3 +35,18 @@ describe('exit statement', () => {
     }
   });
 });
+
+describe('comment line statement', () => {
+  it('should return 66', async () => {
+    writeFileSync('tests/jest.jera', 'let a = 88;\n// exit(a);\nexit(66);');
+    try {
+      await execAsync(
+        'rm -rf tests/jest.s && npx ts-node main.ts tests/jest.jera && gcc -c tests/jest.s -o tests/jest.o && ld tests/jest.o -o tests/jest.out && ./tests/jest.out'
+      );
+      expect(true).toBe(false);
+    } catch (error) {
+      const err = <ErrorCode>error;
+      expect(err.code).toStrictEqual(66);
+    }
+  });
+});
