@@ -3,9 +3,21 @@ let b = 44;
 
 let c = (a + b - 10 * 2) / 4;
 
-if (c > 200) {
-    exit(244);
+let res = 115; // Résultat du code
+
+let return_value = 100;
+
+if (res > 100) {
+   /* return_value = 80; */
 }
 
-exit(200);
+exit(return_value);
 // exit(100);
+
+/*  1 - mathématiques
+      - entier positif (64bits)
+    2 - gestion de variables
+      - déclaration
+    3 - flux de logique
+    4 - boucle
+*/

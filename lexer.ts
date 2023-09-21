@@ -24,8 +24,8 @@ export class Lexer {
 
   public constructor(src: string) {
     // Remove comment lines which start with '//'
-    this.src = src.replaceAll(/^\/\/.*$\n/gm, '');
-    console.log('logg', this.src);
+    // And remove multilines comment with pattern /* ... */
+    this.src = src.replaceAll(/\/\/.*/gm, '').replaceAll(/\/\*.*?\*\//gsu, '');
   }
 
   private consume(): string {
