@@ -84,6 +84,7 @@ export class NodeStmt {
       | NodeStmtLet
       | NodeScope
       | NodeStmtIf
+      | NodeStmtAssign
   ) {}
 }
 
@@ -101,4 +102,8 @@ export class NodeStmtIf {
 
 export class NodeStmtPrint {
   public constructor(public expr: NodeExpr) {}
+}
+
+export class NodeStmtAssign {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
 }

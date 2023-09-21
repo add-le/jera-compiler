@@ -13,6 +13,7 @@ import {
   NodeProg,
   NodeScope,
   NodeStmt,
+  NodeStmtAssign,
   NodeStmtExit,
   NodeStmtIf,
   NodeStmtLet,
@@ -199,10 +200,9 @@ export class Parser {
       this.peek(2) != null &&
       this.peek(2)?.type === TokenType.eq
     ) {
-      this.consume();
-
+      this.consume(); // let
       const ident: Token = this.consume();
-      this.consume();
+      this.consume(); // =
       const node_expr: NodeExpr | null = this.parse_expr(0);
       if (node_expr == null) {
         console.error('Invalid expression');
@@ -221,6 +221,21 @@ export class Parser {
       );
 
       return node_stmt;
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.ident &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.eq
+    ) {
+      const ident: Token = this.consume();
+      this.consume(); // =
+      const node_expr: NodeExpr | null = this.parse_expr();
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeStmt(new NodeStmtAssign(ident, node_expr));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.curly_open

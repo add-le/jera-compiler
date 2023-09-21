@@ -9,6 +9,7 @@
 - exit(_[expr]_);
 - print(_[expr]_);
 - let **ident** = _[expr]_;
+- **ident** = _[expr]_;
 - _[scope]_
 - if (_[expr]_) _[scope]_
 - // _**any_chars**_ <u>EOL</u>

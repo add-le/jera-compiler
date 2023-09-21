@@ -12,6 +12,7 @@ import {
   NodeProg,
   NodeScope,
   NodeStmt,
+  NodeStmtAssign,
   NodeStmtExit,
   NodeStmtIf,
   NodeStmtLet,
@@ -179,6 +180,20 @@ export class Producer {
     } else if (stmt.value instanceof NodeStmtPrint) {
       console.error('Not implemented');
       process.exit(EXIT_FAILURE);
+    } else if (stmt.value instanceof NodeStmtAssign) {
+      const current_var: Var | undefined = this.vars.get(
+        stmt.value.ident.value ?? ''
+      );
+      if (current_var == null) {
+        console.error(`Identifier not declared '${stmt.value.ident.value}'`);
+        process.exit(EXIT_FAILURE);
+      }
+
+      this.produce_expr(stmt.value.expr);
+
+      const stack_diff: number =
+        (this.stack_size - current_var.stack_location - 1) * 8;
+      appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
     }
   }
 
