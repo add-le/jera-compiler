@@ -76,6 +76,12 @@ export class Lexer {
             value: null,
           });
           buffer = [];
+        } else if (buffer.join('') === 'else') {
+          tokens.push({
+            type: TokenType.else,
+            value: null,
+          });
+          buffer = [];
         } else {
           tokens.push({
             type: TokenType.ident,

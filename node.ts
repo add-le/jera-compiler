@@ -107,7 +107,15 @@ export class NodeProg {
 }
 
 export class NodeStmtIf {
-  public constructor(public expr: NodeExpr, public scope: NodeScope) {}
+  public constructor(
+    public expr: NodeExpr,
+    public scope: NodeScope,
+    public _else: NodeElse | null
+  ) {}
+}
+
+export class NodeElse {
+  public constructor(public scope: NodeScope) {}
 }
 
 export class NodeStmtPrint {

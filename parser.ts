@@ -13,6 +13,7 @@ import {
   NodeBinExprMulti,
   NodeBinExprNotEqual,
   NodeBinExprSub,
+  NodeElse,
   NodeExpr,
   NodeProg,
   NodeScope,
@@ -183,6 +184,15 @@ export class Parser {
     return expr_lhs;
   }
 
+  private parse_else(): NodeElse | null {
+    const scope: NodeScope | null = this.parse_scope();
+    if (scope == null) {
+      console.error('Expected scope');
+      process.exit(EXIT_FAILURE);
+    }
+    return new NodeElse(scope);
+  }
+
   private parse_stmt(): NodeStmt | null {
     if (
       this.peek() != null &&
@@ -287,7 +297,13 @@ export class Parser {
         process.exit(EXIT_FAILURE);
       }
 
-      return new NodeStmt(new NodeStmtIf(expr, scope));
+      let _else: NodeElse | null = null;
+      if (this.peek() != null && this.peek()?.type === TokenType.else) {
+        this.consume(); // else
+        _else = this.parse_else();
+      }
+
+      return new NodeStmt(new NodeStmtIf(expr, scope, _else));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.print &&

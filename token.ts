@@ -22,6 +22,7 @@ export enum TokenType {
   newline,
   equality,
   neq,
+  else,
 }
 
 export type Token = {

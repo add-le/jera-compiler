@@ -216,11 +216,17 @@ export class Producer {
     } else if (stmt.value instanceof NodeStmtIf) {
       this.produce_expr(stmt.value.expr);
       this.pop('rax');
-      const label = this.create_label();
+      const else_label = this.create_label();
+      const endif_label = this.create_label();
       appendFileSync(this.filename, '\ttest %rax, %rax\n');
-      appendFileSync(this.filename, `\tjz ${label}\n`);
+      appendFileSync(this.filename, `\tjz ${else_label}\n`);
       this.produce_scope(stmt.value.scope);
-      appendFileSync(this.filename, `${label}:\n`);
+      appendFileSync(this.filename, `\tjmp ${endif_label}\n`);
+      appendFileSync(this.filename, `${else_label}:\n`);
+      if (stmt.value._else != null) {
+        this.produce_scope(stmt.value._else.scope);
+      }
+      appendFileSync(this.filename, `${endif_label}:\n`);
     } else if (stmt.value instanceof NodeStmtPrint) {
       console.error('Not implemented');
       process.exit(EXIT_FAILURE);
@@ -234,6 +240,7 @@ export class Producer {
       }
 
       this.produce_expr(stmt.value.expr);
+      this.pop('rax');
 
       const stack_diff: number =
         (this.stack_size - current_var.stack_location - 1) * 8;
