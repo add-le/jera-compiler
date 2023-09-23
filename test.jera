@@ -1,7 +1,7 @@
-let a = 30;
-let b = 44;
+let a = 44;
+let b = 22;
 
-exit(10 >= 20);
+exit(a != b);
 
 
 /*  1 - mathématiques

@@ -26,14 +26,16 @@
 
 **bin_expr**
 
-- _[expr]_ > _[expr]_ <sub>prec = 0</sub>
-- _[expr]_ >= _[expr]_ <sub>prec = 0</sub>
-- _[expr]_ < _[expr]_ <sub>prec = 0</sub>
-- _[expr]_ <= _[expr]_ <sub>prec = 0</sub>
-- _[expr]_ \+ _[expr]_ <sub>prec = 1</sub>
-- _[expr]_ \- _[expr]_ <sub>prec = 1<sub>
-- _[expr]_ \* _[expr]_ <sub>prec = 2<sub>
-- _[expr]_ / _[expr]_ <sub>prec = 2<sub>
+- _[expr]_ == _[expr]_ <sub>prec = 0</sub>
+- _[expr]_ != _[expr]_ <sub>prec = 0</sub>
+- _[expr]_ > _[expr]_ <sub>prec = 1</sub>
+- _[expr]_ >= _[expr]_ <sub>prec = 1</sub>
+- _[expr]_ < _[expr]_ <sub>prec = 1</sub>
+- _[expr]_ <= _[expr]_ <sub>prec = 1</sub>
+- _[expr]_ \+ _[expr]_ <sub>prec = 2</sub>
+- _[expr]_ \- _[expr]_ <sub>prec = 2<sub>
+- _[expr]_ \* _[expr]_ <sub>prec = 3<sub>
+- _[expr]_ / _[expr]_ <sub>prec = 3<sub>
 
 **term**
 

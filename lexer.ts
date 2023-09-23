@@ -87,6 +87,30 @@ export class Lexer {
         this.consume();
       } else if (
         this.peek() != null &&
+        this.peek() === '=' &&
+        this.peek(1) != null &&
+        this.peek(1) === '='
+      ) {
+        tokens.push({
+          type: TokenType.equality,
+          value: null,
+        });
+        this.consume(); // =
+        this.consume(); // =
+      } else if (
+        this.peek() != null &&
+        this.peek() === '!' &&
+        this.peek(1) != null &&
+        this.peek(1) === '='
+      ) {
+        tokens.push({
+          type: TokenType.neq,
+          value: null,
+        });
+        this.consume(); // !
+        this.consume(); // =
+      } else if (
+        this.peek() != null &&
         this.peek() === '>' &&
         this.peek(1) != null &&
         this.peek(1) === '='

@@ -5,11 +5,13 @@ import {
   NodeBinExpr,
   NodeBinExprAdd,
   NodeBinExprDiv,
+  NodeBinExprEqual,
   NodeBinExprGreater,
   NodeBinExprGreaterEqual,
   NodeBinExprLesser,
   NodeBinExprLesserEqual,
   NodeBinExprMulti,
+  NodeBinExprNotEqual,
   NodeBinExprSub,
   NodeExpr,
   NodeProg,
@@ -49,17 +51,20 @@ export class Parser {
 
   private bin_prec(type: TokenType): number | null {
     switch (type) {
+      case TokenType.equality:
+      case TokenType.neq:
+        return 0;
       case TokenType.lesser:
       case TokenType.greater:
       case TokenType.greater_equal:
       case TokenType.lesser_equal:
-        return 0;
+        return 1;
       case TokenType.plus:
       case TokenType.minus:
-        return 1;
+        return 2;
       case TokenType.star:
       case TokenType.slash:
-        return 2;
+        return 3;
       default:
         return null;
     }
@@ -162,6 +167,12 @@ export class Parser {
       } else if (op.type === TokenType.lesser_equal) {
         expr_lhs.value = new NodeBinExpr(
           new NodeBinExprLesserEqual(clone, expr_rhs)
+        );
+      } else if (op.type === TokenType.equality) {
+        expr_lhs.value = new NodeBinExpr(new NodeBinExprEqual(clone, expr_rhs));
+      } else if (op.type === TokenType.neq) {
+        expr_lhs.value = new NodeBinExpr(
+          new NodeBinExprNotEqual(clone, expr_rhs)
         );
       } else {
         console.error('Unreachable');

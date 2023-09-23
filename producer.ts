@@ -4,10 +4,13 @@ import {
   NodeBinExpr,
   NodeBinExprAdd,
   NodeBinExprDiv,
+  NodeBinExprEqual,
   NodeBinExprGreater,
   NodeBinExprGreaterEqual,
   NodeBinExprLesser,
+  NodeBinExprLesserEqual,
   NodeBinExprMulti,
+  NodeBinExprNotEqual,
   NodeBinExprSub,
   NodeExpr,
   NodeProg,
@@ -142,6 +145,36 @@ export class Producer {
       appendFileSync(this.filename, '\tmov $1, %rax\n');
       appendFileSync(this.filename, '\tmov $0, %rbx\n');
       appendFileSync(this.filename, '\tcmovb %rbx, %rax\n');
+      this.push('rax');
+    } else if (bin_expr.value instanceof NodeBinExprLesserEqual) {
+      this.produce_expr(bin_expr.value.rhs);
+      this.produce_expr(bin_expr.value.lhs);
+      this.pop('rax');
+      this.pop('rbx');
+      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
+      appendFileSync(this.filename, '\tmov $1, %rax\n');
+      appendFileSync(this.filename, '\tmov $0, %rbx\n');
+      appendFileSync(this.filename, '\tcmova %rbx, %rax\n');
+      this.push('rax');
+    } else if (bin_expr.value instanceof NodeBinExprEqual) {
+      this.produce_expr(bin_expr.value.rhs);
+      this.produce_expr(bin_expr.value.lhs);
+      this.pop('rax');
+      this.pop('rbx');
+      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
+      appendFileSync(this.filename, '\tmov $0, %rax\n');
+      appendFileSync(this.filename, '\tmov $1, %rbx\n');
+      appendFileSync(this.filename, '\tcmove %rbx, %rax\n');
+      this.push('rax');
+    } else if (bin_expr.value instanceof NodeBinExprNotEqual) {
+      this.produce_expr(bin_expr.value.rhs);
+      this.produce_expr(bin_expr.value.lhs);
+      this.pop('rax');
+      this.pop('rbx');
+      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
+      appendFileSync(this.filename, '\tmov $1, %rax\n');
+      appendFileSync(this.filename, '\tmov $0, %rbx\n');
+      appendFileSync(this.filename, '\tcmove %rbx, %rax\n');
       this.push('rax');
     }
   }
