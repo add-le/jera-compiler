@@ -1,20 +1,8 @@
 let a = 30;
 let b = 44;
 
-let c = (a + b - 10 * 2) / 4;
+exit(10 >= 20);
 
-let res = 115; // Résultat du code
-
-let return_value = 100;
-
-if (res > 100) {
-  return_value = 80;
-}
-
-return_value = 44;
-
-exit(return_value);
-// exit(100);
 
 /*  1 - mathématiques
       - entier positif (64bits)

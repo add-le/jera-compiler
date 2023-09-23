@@ -85,6 +85,30 @@ export class Lexer {
         }
       } else if (this.peek()?.match(/\s/)) {
         this.consume();
+      } else if (
+        this.peek() != null &&
+        this.peek() === '>' &&
+        this.peek(1) != null &&
+        this.peek(1) === '='
+      ) {
+        tokens.push({
+          type: TokenType.greater_equal,
+          value: null,
+        });
+        this.consume(); // >
+        this.consume(); // =
+      } else if (
+        this.peek() != null &&
+        this.peek() === '<' &&
+        this.peek(1) != null &&
+        this.peek(1) === '='
+      ) {
+        tokens.push({
+          type: TokenType.lesser_equal,
+          value: null,
+        });
+        this.consume(); // <
+        this.consume(); // =
       } else if (this.symbol_to_token.has(this.peek() ?? '')) {
         tokens.push({
           type: <TokenType>this.symbol_to_token.get(this.peek() ?? ''),

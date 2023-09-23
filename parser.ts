@@ -6,7 +6,9 @@ import {
   NodeBinExprAdd,
   NodeBinExprDiv,
   NodeBinExprGreater,
+  NodeBinExprGreaterEqual,
   NodeBinExprLesser,
+  NodeBinExprLesserEqual,
   NodeBinExprMulti,
   NodeBinExprSub,
   NodeExpr,
@@ -49,6 +51,8 @@ export class Parser {
     switch (type) {
       case TokenType.lesser:
       case TokenType.greater:
+      case TokenType.greater_equal:
+      case TokenType.lesser_equal:
         return 0;
       case TokenType.plus:
       case TokenType.minus:
@@ -150,6 +154,14 @@ export class Parser {
       } else if (op.type === TokenType.greater) {
         expr_lhs.value = new NodeBinExpr(
           new NodeBinExprGreater(clone, expr_rhs)
+        );
+      } else if (op.type === TokenType.greater_equal) {
+        expr_lhs.value = new NodeBinExpr(
+          new NodeBinExprGreaterEqual(clone, expr_rhs)
+        );
+      } else if (op.type === TokenType.lesser_equal) {
+        expr_lhs.value = new NodeBinExpr(
+          new NodeBinExprLesserEqual(clone, expr_rhs)
         );
       } else {
         console.error('Unreachable');

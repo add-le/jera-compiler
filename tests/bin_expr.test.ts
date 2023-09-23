@@ -122,4 +122,70 @@ describe('bin_expr_greater', () => {
       expect(err.code).toStrictEqual(88);
     }
   });
+
+  it('should return 5', async () => {
+    writeFileSync(
+      'tests/jest.jera',
+      'let comp = 20 > 20;\nif (comp) {exit(10);}\nexit(5);'
+    );
+    try {
+      await execAsync(
+        'rm -rf tests/jest.s && npx ts-node main.ts tests/jest.jera && gcc -c tests/jest.s -o tests/jest.o && ld tests/jest.o -o tests/jest.out && ./tests/jest.out'
+      );
+      expect(true).toBe(false);
+    } catch (error) {
+      const err = <ErrorCode>error;
+      expect(err.code).toStrictEqual(5);
+    }
+  });
+});
+
+describe('bin_expr_greater_equal', () => {
+  it('should return 5', async () => {
+    writeFileSync(
+      'tests/jest.jera',
+      'let comp = 10 >= 20;\nif (comp) {exit(10);}\nexit(5);'
+    );
+    try {
+      await execAsync(
+        'rm -rf tests/jest.s && npx ts-node main.ts tests/jest.jera && gcc -c tests/jest.s -o tests/jest.o && ld tests/jest.o -o tests/jest.out && ./tests/jest.out'
+      );
+      expect(true).toBe(false);
+    } catch (error) {
+      const err = <ErrorCode>error;
+      expect(err.code).toStrictEqual(5);
+    }
+  });
+
+  it('should return 5', async () => {
+    writeFileSync(
+      'tests/jest.jera',
+      'let comp = 20 >= 20;\nif (comp) {exit(5);}\nexit(10);'
+    );
+    try {
+      await execAsync(
+        'rm -rf tests/jest.s && npx ts-node main.ts tests/jest.jera && gcc -c tests/jest.s -o tests/jest.o && ld tests/jest.o -o tests/jest.out && ./tests/jest.out'
+      );
+      expect(true).toBe(false);
+    } catch (error) {
+      const err = <ErrorCode>error;
+      expect(err.code).toStrictEqual(5);
+    }
+  });
+
+  it('should return 5', async () => {
+    writeFileSync(
+      'tests/jest.jera',
+      'let comp = 30 >= 20;\nif (comp) {exit(5);}\nexit(10);'
+    );
+    try {
+      await execAsync(
+        'rm -rf tests/jest.s && npx ts-node main.ts tests/jest.jera && gcc -c tests/jest.s -o tests/jest.o && ld tests/jest.o -o tests/jest.out && ./tests/jest.out'
+      );
+      expect(true).toBe(false);
+    } catch (error) {
+      const err = <ErrorCode>error;
+      expect(err.code).toStrictEqual(5);
+    }
+  });
 });
