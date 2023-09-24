@@ -82,6 +82,18 @@ export class Lexer {
             value: null,
           });
           buffer = [];
+        } else if (buffer.join('') === 'const') {
+          tokens.push({
+            type: TokenType.const,
+            value: null,
+          });
+          buffer = [];
+        } else if (buffer.join('') === 'define') {
+          tokens.push({
+            type: TokenType.define,
+            value: null,
+          });
+          buffer = [];
         } else {
           tokens.push({
             type: TokenType.ident,

@@ -19,6 +19,8 @@ import {
   NodeScope,
   NodeStmt,
   NodeStmtAssign,
+  NodeStmtConst,
+  NodeStmtDefine,
   NodeStmtExit,
   NodeStmtIf,
   NodeStmtLet,
@@ -254,6 +256,45 @@ export class Parser {
       );
 
       return node_stmt;
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.const &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.ident &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.eq
+    ) {
+      this.consume(); // const
+      const ident: Token = this.consume();
+      this.consume(); // =
+      const node_expr: NodeExpr | null = this.parse_expr();
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
+      if (this.peek() == null || this.peek()?.type !== TokenType.semi_colon) {
+        console.error("Expected ';'");
+        process.exit(EXIT_FAILURE);
+      } else {
+        this.consume(); // ;
+      }
+      return new NodeStmt(new NodeStmtConst(ident, node_expr));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.define &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.ident &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.eq &&
+      this.peek(3) != null &&
+      this.peek(3)?.type === TokenType.int_lit
+    ) {
+      this.consume(); // define
+      const ident: Token = this.consume();
+      this.consume(); // =
+      const int_lit: Token = this.consume();
+      this.try_consume(TokenType.semi_colon, "Expected ';'"); // ;
+      return new NodeStmt(new NodeStmtDefine(ident, int_lit));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.ident &&

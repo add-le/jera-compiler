@@ -1,15 +1,24 @@
 
+
+{
+  define mastring = 67;
+}
+
+  
+
 let res = 50;
 
-if(20 < 10) {
+
+
+if(5 <= 10) {
   res = 3;
 } else {
   res = 40;
 }
 
-res = 8;
 
-exit(res);
+
+exit(mastring);
 
 
 /*  1 - mathématiques

@@ -1,9 +1,10 @@
 .global _start
 
+.section .text
 _start:
 	mov $1, %rax
   mov $1, %rdi
-	lea [monprint], %rsi
+	lea monprint, %rsi
 	mov $11, %rdx
   syscall
 
@@ -11,5 +12,5 @@ _start:
   mov $69, %rdi
   syscall
 
-.data
-	monprint: .ascii "Mon print\n\0"
+.section .data
+	monprint: .asciz "Mon print\n"

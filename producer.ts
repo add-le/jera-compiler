@@ -17,6 +17,8 @@ import {
   NodeScope,
   NodeStmt,
   NodeStmtAssign,
+  NodeStmtConst,
+  NodeStmtDefine,
   NodeStmtExit,
   NodeStmtIf,
   NodeStmtLet,
@@ -31,9 +33,14 @@ type Var = {
   stack_location: number;
 };
 
+type Define = {
+  value: string;
+};
+
 export class Producer {
   private root: NodeProg;
   private vars: Map<string, Var>;
+  private defines: Map<string, Define>;
   private stack_size: number = 0;
   private label_count: number = 0;
   private scopes: number[] = [];
@@ -47,6 +54,7 @@ export class Producer {
   public constructor(root: NodeProg, filename: string) {
     this.root = root;
     this.vars = new Map();
+    this.defines = new Map();
     this.filename = filename.replace('.jera', '.s');
   }
 
@@ -71,17 +79,27 @@ export class Producer {
       const curr_var: Var | undefined = this.vars.get(
         term.value.ident.value ?? ''
       );
-      if (curr_var == null) {
-        console.error(`Invalid identifier ${term.value.ident.value}`);
+      const curr_define: Define | undefined = this.defines.get(
+        term.value.ident.value ?? ''
+      );
+      if (curr_var != null) {
+        appendFileSync(
+          this.filename,
+          `\tmov ${
+            (this.stack_size - 1 - curr_var.stack_location) * 8
+          }(%rsp), %rax\n`
+        );
+        this.push('rax');
+      } else if (curr_define != null) {
+        appendFileSync(
+          this.filename,
+          `\tmov ${term.value.ident.value}, %rax\n`
+        );
+        this.push('rax');
+      } else {
+        console.error(`Invalid identifier '${term.value.ident.value}'`);
         process.exit(EXIT_FAILURE);
       }
-      appendFileSync(
-        this.filename,
-        `\tmov ${
-          (this.stack_size - 1 - curr_var.stack_location) * 8
-        }(%rsp), %rax\n`
-      );
-      this.push('rax');
     } else if (term.value instanceof NodeTermParen) {
       this.produce_expr(term.value.expr);
     }
@@ -194,23 +212,45 @@ export class Producer {
       this.pop('rdi');
       appendFileSync(this.filename, '\tsyscall\n');
     } else if (stmt.value instanceof NodeStmtLet) {
-      if (this.vars.has(stmt.value.ident.value ?? '')) {
+      if (
+        this.vars.has(stmt.value.ident.value ?? '') ||
+        this.defines.has(stmt.value.ident.value ?? '')
+      ) {
         console.error(
           `Identifier already declared '${stmt.value.ident.value}'`
         );
         process.exit(EXIT_FAILURE);
-      } else {
-        const var_ident: Var = {
-          stack_location: this.stack_size,
-        };
-        if (stmt.value.ident.value != null) {
-          this.vars.set(stmt.value.ident.value, var_ident);
-          this.produce_expr(stmt.value.expr);
-        } else {
-          console.error('Unreachable code');
-          process.exit(EXIT_FAILURE);
-        }
       }
+      const var_ident: Var = {
+        stack_location: this.stack_size,
+      };
+      if (stmt.value.ident.value != null) {
+        this.vars.set(stmt.value.ident.value, var_ident);
+        this.produce_expr(stmt.value.expr);
+      } else {
+        console.error('Unreachable code');
+        process.exit(EXIT_FAILURE);
+      }
+    } else if (stmt.value instanceof NodeStmtConst) {
+      console.error('Not implemented');
+      process.exit(EXIT_FAILURE);
+    } else if (stmt.value instanceof NodeStmtDefine) {
+      if (
+        this.vars.has(stmt.value.ident.value ?? '') ||
+        this.defines.has(stmt.value.ident.value ?? '')
+      ) {
+        console.error(
+          `Identifier already declared '${stmt.value.ident.value}'`
+        );
+        process.exit(EXIT_FAILURE);
+      }
+      if (stmt.value.ident.value == null || stmt.value.int_lit.value == null) {
+        console.error('Unreachable code');
+        process.exit(EXIT_FAILURE);
+      }
+      this.defines.set(stmt.value.ident.value, {
+        value: stmt.value.int_lit.value,
+      });
     } else if (stmt.value instanceof NodeScope) {
       this.produce_scope(stmt.value);
     } else if (stmt.value instanceof NodeStmtIf) {
@@ -277,8 +317,18 @@ export class Producer {
     return `label${this.label_count++}`;
   }
 
+  private create_rodata(): void {
+    appendFileSync(this.filename, '\n.section .rodata\n');
+    for (const [name, define] of this.defines.entries()) {
+      appendFileSync(this.filename, `${name}:\t.quad ${define.value}\n`);
+    }
+  }
+
   public producer(): void {
-    appendFileSync(this.filename, '.global _start\n\n_start:\n');
+    appendFileSync(
+      this.filename,
+      '.global _start\n\n.section .text\n_start:\n'
+    );
 
     for (const stmt of this.root.stmts) {
       this.produce_stmt(stmt);
@@ -287,5 +337,6 @@ export class Producer {
     appendFileSync(this.filename, '\tmov $60, %rax\n');
     appendFileSync(this.filename, '\tmov $0, %rdi\n');
     appendFileSync(this.filename, '\tsyscall\n');
+    this.create_rodata();
   }
 }

@@ -8,6 +8,8 @@
 
 - exit(_[expr]_);
 - print(_[expr]_);
+- const **ident** = _[expr]_;
+- define **ident** = **int_lit**;
 - let **ident** = _[expr]_;
 - **ident** = _[expr]_;
 - _[scope]_

@@ -23,6 +23,8 @@ export enum TokenType {
   equality,
   neq,
   else,
+  const,
+  define,
 }
 
 export type Token = {

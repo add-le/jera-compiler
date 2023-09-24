@@ -86,6 +86,14 @@ export class NodeStmtExit {
   public constructor(public expr: NodeExpr) {}
 }
 
+export class NodeStmtConst {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodeStmtDefine {
+  public constructor(public ident: Token, public int_lit: Token) {}
+}
+
 export class NodeStmt {
   public constructor(
     public value:
@@ -95,6 +103,8 @@ export class NodeStmt {
       | NodeScope
       | NodeStmtIf
       | NodeStmtAssign
+      | NodeStmtConst
+      | NodeStmtDefine
   ) {}
 }
 
