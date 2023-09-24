@@ -1,24 +1,2 @@
-define loggerA = "logging A...";
-define loggerB = "logging B...";
-define loggerC = "logging C...";
-
-if (10 > 20) {
-  println(loggerA);
-} else {
-  if (100 == 100) {
-    println(loggerB);
-  } else {
-    println(loggerC);
-  }
-}
-
-exit(0);
-
-/*  1 - mathématiques
-      - entier positif (64bits)
-    2 - gestion de variables
-      - déclaration
-      - réafectation
-    3 - flux de logique
-    4 - boucle
-*/
+define hellWorld3 = "Hello, World!\n";
+print(hellWorld3);

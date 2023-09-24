@@ -10,17 +10,19 @@ interface ErrorCode extends Error {
 }
 
 describe('print statement', () => {
-  test.concurrent('should return 111', async () => {
+  test.concurrent('should return Hello, World!', async () => {
     const uuid = uuidv4();
-    writeFileSync(`tests/${uuid}.jera`, 'if(1) {exit(111);} exit(99);');
+    writeFileSync(
+      `tests/${uuid}.jera`,
+      'define hello = "Hello, World!";\nprint(hello);'
+    );
     try {
-      await execAsync(
+      const { stdout, stderr } = await execAsync(
         `rm -rf tests/${uuid}.s && npx ts-node main.ts tests/${uuid}.jera && gcc -c tests/${uuid}.s -o tests/${uuid}.o && ld tests/${uuid}.o -o tests/${uuid}.out && ./tests/${uuid}.out`
       );
-      expect(true).toBe(false);
+      expect(stdout).toStrictEqual('Hello, World!\0');
     } catch (error) {
-      const err = <ErrorCode>error;
-      expect(err.code).toStrictEqual(111);
+      expect(true).toBe(false);
     } finally {
       await execAsync(
         `rm -rf tests/${uuid}.s && rm -rf tests/${uuid}.out && rm -rf tests/${uuid}.o && rm -rf tests/${uuid}.jera`
