@@ -7,7 +7,7 @@
 **stmt**
 
 - exit(_[expr]_);
-- print(_[expr]_);
+- print(**ident**);
 - const **ident** = _[expr]_;
 - define **ident** = _[define_expr]_;
 - let **ident** = _[expr]_;

@@ -143,7 +143,7 @@ export class NodeElse {
 }
 
 export class NodeStmtPrint {
-  public constructor(public expr: NodeExpr) {}
+  public constructor(public ident: Token) {}
 }
 
 export class NodeStmtAssign {

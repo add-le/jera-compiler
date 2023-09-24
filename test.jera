@@ -1,7 +1,10 @@
 
 let res = 55;
 
-define hello = "Hello, World!";
+define hello = "Hello, World!\n";
+define integer = 11;
+
+print(hello);
 
 exit(res);
 

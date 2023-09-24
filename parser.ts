@@ -381,17 +381,14 @@ export class Parser {
     ) {
       this.consume(); // print
       this.consume(); // (
-
-      const expr: NodeExpr | null = this.parse_expr();
-      if (expr == null) {
-        console.error('Expected expression');
-        process.exit(EXIT_FAILURE);
-      }
-
+      const ident = this.try_consume(
+        TokenType.ident,
+        'Exptected define string'
+      );
       this.try_consume(TokenType.par_close, "Expected ')'");
       this.try_consume(TokenType.semi_colon, "Expected ';'");
 
-      return new NodeStmt(new NodeStmtPrint(expr));
+      return new NodeStmt(new NodeStmtPrint(ident));
     } else {
       return null;
     }
