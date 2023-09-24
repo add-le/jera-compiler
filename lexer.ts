@@ -103,6 +103,26 @@ export class Lexer {
         }
       } else if (this.peek()?.match(/\s/)) {
         this.consume();
+      } else if (this.peek() != null && this.peek() === '"') {
+        this.consume(); // "
+        tokens.push({
+          type: TokenType.quotation_mark,
+          value: null,
+        });
+        while (this.peek() != null && this.peek() !== '"') {
+          buffer.push(this.consume());
+        }
+        tokens.push({
+          type: TokenType.string_lit,
+          value: buffer.join(''),
+        });
+        this.consume(); // "
+        tokens.push({
+          type: TokenType.quotation_mark,
+          value: null,
+        });
+
+        buffer = [];
       } else if (
         this.peek() != null &&
         this.peek() === '=' &&

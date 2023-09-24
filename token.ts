@@ -25,6 +25,8 @@ export enum TokenType {
   else,
   const,
   define,
+  string_lit,
+  quotation_mark,
 }
 
 export type Token = {

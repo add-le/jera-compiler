@@ -13,6 +13,9 @@ import {
   NodeBinExprMulti,
   NodeBinExprNotEqual,
   NodeBinExprSub,
+  NodeDefineExpr,
+  NodeDefineExprIntLit,
+  NodeDefineExprStringLit,
   NodeElse,
   NodeExpr,
   NodeProg,
@@ -195,6 +198,29 @@ export class Parser {
     return new NodeElse(scope);
   }
 
+  private parse_define_expr(): NodeDefineExpr | null {
+    if (this.peek() != null && this.peek()?.type === TokenType.int_lit) {
+      return new NodeDefineExpr(new NodeDefineExprIntLit(this.consume()));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.quotation_mark &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.string_lit &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.quotation_mark
+    ) {
+      this.consume(); // "
+      const string_lit = this.try_consume(
+        TokenType.string_lit,
+        "Expected 'string_lit"
+      );
+      this.try_consume(TokenType.quotation_mark, "Expected '\"'");
+      return new NodeDefineExpr(new NodeDefineExprStringLit(string_lit));
+    } else {
+      return null;
+    }
+  }
+
   private parse_stmt(): NodeStmt | null {
     if (
       this.peek() != null &&
@@ -285,16 +311,18 @@ export class Parser {
       this.peek(1) != null &&
       this.peek(1)?.type === TokenType.ident &&
       this.peek(2) != null &&
-      this.peek(2)?.type === TokenType.eq &&
-      this.peek(3) != null &&
-      this.peek(3)?.type === TokenType.int_lit
+      this.peek(2)?.type === TokenType.eq
     ) {
       this.consume(); // define
       const ident: Token = this.consume();
       this.consume(); // =
-      const int_lit: Token = this.consume();
+      const define_expr: NodeDefineExpr | null = this.parse_define_expr();
+      if (define_expr == null) {
+        console.error('Invalid define expression');
+        process.exit(EXIT_FAILURE);
+      }
       this.try_consume(TokenType.semi_colon, "Expected ';'"); // ;
-      return new NodeStmt(new NodeStmtDefine(ident, int_lit));
+      return new NodeStmt(new NodeStmtDefine(ident, define_expr));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.ident &&

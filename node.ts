@@ -91,7 +91,21 @@ export class NodeStmtConst {
 }
 
 export class NodeStmtDefine {
-  public constructor(public ident: Token, public int_lit: Token) {}
+  public constructor(public ident: Token, public define_expr: NodeDefineExpr) {}
+}
+
+export class NodeDefineExprStringLit {
+  public constructor(public string_lit: Token) {}
+}
+
+export class NodeDefineExprIntLit {
+  public constructor(public int_lit: Token) {}
+}
+
+export class NodeDefineExpr {
+  public constructor(
+    public value: NodeDefineExprIntLit | NodeDefineExprStringLit
+  ) {}
 }
 
 export class NodeStmt {

@@ -1,24 +1,9 @@
 
+let res = 55;
 
-{
-  define mastring = 67;
-}
+define hello = "Hello, World!";
 
-  
-
-let res = 50;
-
-
-
-if(5 <= 10) {
-  res = 3;
-} else {
-  res = 40;
-}
-
-
-
-exit(mastring);
+exit(res);
 
 
 /*  1 - mathématiques

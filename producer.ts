@@ -12,6 +12,8 @@ import {
   NodeBinExprMulti,
   NodeBinExprNotEqual,
   NodeBinExprSub,
+  NodeDefineExprIntLit,
+  NodeDefineExprStringLit,
   NodeExpr,
   NodeProg,
   NodeScope,
@@ -35,6 +37,7 @@ type Var = {
 
 type Define = {
   value: string;
+  type: 'asciz' | 'quad';
 };
 
 export class Producer {
@@ -244,13 +247,35 @@ export class Producer {
         );
         process.exit(EXIT_FAILURE);
       }
-      if (stmt.value.ident.value == null || stmt.value.int_lit.value == null) {
+
+      if (stmt.value.ident.value != null) {
+        if (stmt.value.define_expr.value instanceof NodeDefineExprIntLit) {
+          if (stmt.value.define_expr.value.int_lit.value != null) {
+            this.defines.set(stmt.value.ident.value, {
+              value: stmt.value.define_expr.value.int_lit.value,
+              type: 'quad',
+            });
+          } else {
+            console.error('Unreachable code');
+            process.exit(EXIT_FAILURE);
+          }
+        } else if (
+          stmt.value.define_expr.value instanceof NodeDefineExprStringLit
+        ) {
+          if (stmt.value.define_expr.value.string_lit.value != null) {
+            this.defines.set(stmt.value.ident.value, {
+              value: stmt.value.define_expr.value.string_lit.value,
+              type: 'asciz',
+            });
+          } else {
+            console.error('Unreachable code');
+            process.exit(EXIT_FAILURE);
+          }
+        }
+      } else {
         console.error('Unreachable code');
         process.exit(EXIT_FAILURE);
       }
-      this.defines.set(stmt.value.ident.value, {
-        value: stmt.value.int_lit.value,
-      });
     } else if (stmt.value instanceof NodeScope) {
       this.produce_scope(stmt.value);
     } else if (stmt.value instanceof NodeStmtIf) {
@@ -320,7 +345,11 @@ export class Producer {
   private create_rodata(): void {
     appendFileSync(this.filename, '\n.section .rodata\n');
     for (const [name, define] of this.defines.entries()) {
-      appendFileSync(this.filename, `${name}:\t.quad ${define.value}\n`);
+      if (define.type === 'quad') {
+        appendFileSync(this.filename, `${name}:\t.quad ${define.value}\n`);
+      } else if (define.type === 'asciz') {
+        appendFileSync(this.filename, `${name}:\t.asciz "${define.value}"\n`);
+      }
     }
   }
 

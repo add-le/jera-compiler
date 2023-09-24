@@ -9,13 +9,18 @@
 - exit(_[expr]_);
 - print(_[expr]_);
 - const **ident** = _[expr]_;
-- define **ident** = **int_lit**;
+- define **ident** = _[define_expr]_;
 - let **ident** = _[expr]_;
 - **ident** = _[expr]_;
 - _[scope]_
 - if (_[expr]_) _[scope]_ _[else]_
 - // _**any_chars**_ <u>EOL</u>
 - /\* _**any_chars**_ \*/
+
+**define_expr**
+
+- "**string_lit**"
+- **int_lit**
 
 **else**
 
@@ -55,3 +60,5 @@
 **ident** &rarr; /nom de la variable/
 
 **int_lit** &rarr; /nombre entier/
+
+**string_lit** &rarr; /chaîne de caractères/
