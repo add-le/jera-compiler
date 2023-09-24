@@ -8,6 +8,7 @@
 
 - exit(_[expr]_);
 - print(**ident**);
+- println(**ident**);
 - const **ident** = _[expr]_;
 - define **ident** = _[define_expr]_;
 - let **ident** = _[expr]_;

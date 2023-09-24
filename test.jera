@@ -1,13 +1,18 @@
+define loggerA = "logging A...";
+define loggerB = "logging B...";
+define loggerC = "logging C...";
 
-let res = 55;
+if (10 > 20) {
+  println(loggerA);
+} else {
+  if (100 == 100) {
+    println(loggerB);
+  } else {
+    println(loggerC);
+  }
+}
 
-define hello = "Hello, World!\n";
-define integer = 11;
-
-print(hello);
-
-exit(res);
-
+exit(0);
 
 /*  1 - mathématiques
       - entier positif (64bits)

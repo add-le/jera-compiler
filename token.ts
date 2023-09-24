@@ -15,6 +15,7 @@ export enum TokenType {
   curly_close,
   if,
   print,
+  println,
   greater,
   lesser,
   greater_equal,

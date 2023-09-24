@@ -25,6 +25,7 @@ import {
   NodeStmtIf,
   NodeStmtLet,
   NodeStmtPrint,
+  NodeStmtPrintLn,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -323,6 +324,40 @@ export class Producer {
         appendFileSync(
           this.filename,
           `\tmov $${define_string_length + 1}, %rdx\n`
+        );
+        appendFileSync(this.filename, '\tsyscall\n');
+      }
+    } else if (stmt.value instanceof NodeStmtPrintLn) {
+      if (this.vars.has(stmt.value.ident.value ?? '')) {
+        console.error('Identifier should be declared as define string');
+        process.exit(EXIT_FAILURE);
+      }
+      if (!this.defines.has(stmt.value.ident.value ?? '')) {
+        console.error(`Identifier not declared '${stmt.value.ident.value}'`);
+        process.exit(EXIT_FAILURE);
+      }
+
+      const define_string: Define | undefined = this.defines.get(
+        stmt.value.ident.value ?? ''
+      );
+      if (define_string != null) {
+        if (define_string.type !== 'asciz') {
+          console.error('Identifier should be declared as define string');
+          process.exit(EXIT_FAILURE);
+        }
+        let define_string_length: number = define_string.value.length;
+        if (define_string.value.includes('\\n')) {
+          define_string_length--;
+        }
+        appendFileSync(this.filename, '\tmov $1, %rax\n');
+        appendFileSync(this.filename, '\tmov $1, %rdi\n');
+        appendFileSync(
+          this.filename,
+          `\tlea ${stmt.value.ident.value}, %rsi\n`
+        );
+        appendFileSync(
+          this.filename,
+          `\tmov $${define_string_length + 2}, %rdx\n`
         );
         appendFileSync(this.filename, '\tsyscall\n');
       }

@@ -119,6 +119,7 @@ export class NodeStmt {
       | NodeStmtAssign
       | NodeStmtConst
       | NodeStmtDefine
+      | NodeStmtPrintLn
   ) {}
 }
 
@@ -143,6 +144,10 @@ export class NodeElse {
 }
 
 export class NodeStmtPrint {
+  public constructor(public ident: Token) {}
+}
+
+export class NodeStmtPrintLn {
   public constructor(public ident: Token) {}
 }
 

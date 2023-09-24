@@ -28,6 +28,7 @@ import {
   NodeStmtIf,
   NodeStmtLet,
   NodeStmtPrint,
+  NodeStmtPrintLn,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -387,8 +388,22 @@ export class Parser {
       );
       this.try_consume(TokenType.par_close, "Expected ')'");
       this.try_consume(TokenType.semi_colon, "Expected ';'");
-
       return new NodeStmt(new NodeStmtPrint(ident));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.println &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.par_open
+    ) {
+      this.consume(); // print
+      this.consume(); // (
+      const ident = this.try_consume(
+        TokenType.ident,
+        'Exptected define string'
+      );
+      this.try_consume(TokenType.par_close, "Expected ')'");
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeStmt(new NodeStmtPrintLn(ident));
     } else {
       return null;
     }
