@@ -13,6 +13,10 @@ jera
 # Tests
 jest.jera
 jest.s
+tests/*.jera
+tests/*.s
+tests/*.o
+tests/*.out
 
 # Asm
 test.s

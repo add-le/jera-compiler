@@ -48,7 +48,7 @@ export class Lexer {
       if (this.peek()?.match(/[a-zA-Z_]/)) {
         buffer.push(this.consume());
 
-        while (this.peek() != null && this.peek()?.match(/(\w)|@/)) {
+        while (this.peek() != null && this.peek()?.match(/(\w)/)) {
           buffer.push(this.consume());
         }
 
@@ -70,13 +70,13 @@ export class Lexer {
             value: null,
           });
           buffer = [];
-        } else if (buffer.join('') === 'print') {
+        } else if (buffer.join('') === 'println') {
           tokens.push({
-            type: TokenType.print,
+            type: TokenType.println,
             value: null,
           });
           buffer = [];
-        } else if (buffer.join('') === 'println') {
+        } else if (buffer.join('') === 'print') {
           tokens.push({
             type: TokenType.print,
             value: null,

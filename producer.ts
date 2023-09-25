@@ -311,7 +311,7 @@ export class Producer {
         appendFileSync(this.filename, '\tmov $1, %rdi\n');
         appendFileSync(
           this.filename,
-          `\tlea ${stmt.value.ident.value}, %rsi\n`
+          `\tlea ${stmt.value.ident.value}_, %rsi\n`
         );
         appendFileSync(
           this.filename,
@@ -345,12 +345,17 @@ export class Producer {
         appendFileSync(this.filename, '\tmov $1, %rdi\n');
         appendFileSync(
           this.filename,
-          `\tlea ${stmt.value.ident.value}, %rsi\n`
+          `\tlea ${stmt.value.ident.value}_, %rsi\n`
         );
         appendFileSync(
           this.filename,
-          `\tmov $${define_string_length + 2}, %rdx\n`
+          `\tmov $${define_string_length + 1}, %rdx\n`
         );
+        appendFileSync(this.filename, '\tsyscall\n');
+        appendFileSync(this.filename, '\tmov $1, %rax\n');
+        appendFileSync(this.filename, '\tmov $1, %rdi\n');
+        appendFileSync(this.filename, '\tlea newline, %rsi\n');
+        appendFileSync(this.filename, '\tmov $2, %rdx\n');
         appendFileSync(this.filename, '\tsyscall\n');
       }
     } else if (stmt.value instanceof NodeStmtAssign) {
@@ -426,11 +431,12 @@ export class Producer {
 
   private create_rodata(): void {
     appendFileSync(this.filename, '\n.section .rodata\n');
+    appendFileSync(this.filename, 'newline:\t.asciz "\\n"\n');
     for (const [name, define] of this.defines.entries()) {
       if (define.type === 'quad') {
-        appendFileSync(this.filename, `${name}:\t.quad ${define.value}\n`);
+        appendFileSync(this.filename, `${name}_:\t.quad ${define.value}\n`);
       } else if (define.type === 'asciz') {
-        appendFileSync(this.filename, `${name}:\t.asciz "${define.value}"\n`);
+        appendFileSync(this.filename, `${name}_:\t.asciz "${define.value}"\n`);
       }
     }
   }
