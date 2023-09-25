@@ -1,12 +1,8 @@
-define newline = "\n";
 define nombre = 156425874521253654;
 define chaine = "Bonjour à tous !";
 
-print(nombre);
-print(newline);
-
-print(chaine);
-print(newline);
+println(nombre);
+println(chaine);
 
 /*  1 - mathématiques
       - entier positif (64bits)
