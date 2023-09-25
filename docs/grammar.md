@@ -7,8 +7,8 @@
 **stmt**
 
 - exit(_[expr]_);
-- print(**ident**);
-- println(**ident**);
+- print(_[print_args]_);
+- println(_[print_args]_);
 - const **ident** = _[expr]_;
 - define **ident** = _[define_expr]_;
 - let **ident** = _[expr]_;
@@ -17,6 +17,11 @@
 - _[if]_
 - // _**any_chars**_ <u>EOL</u>
 - /\* _**any_chars**_ \*/
+
+**print_args**
+
+- **ident**
+- _[define_expr]_
 
 **define_expr**
 

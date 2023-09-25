@@ -1,8 +1,12 @@
-define nombre = 156425874521253654;
-define chaine = "Bonjour à tous !";
-
-println(nombre);
-println(chaine);
+println("Bonjour à tous !");
+println("Bonjour à tous !");
+println("Bonjour à tous !");
+println("Bonjour à tous !");
+println("Bonjour à tous !");
+println("Bonjour à tous !");
+println("Bonjour à tous !");
+println("Bonjour à tous !");
+println("Bonjour à tous !");
 
 /*  1 - mathématiques
       - entier positif (64bits)

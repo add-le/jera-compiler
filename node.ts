@@ -156,13 +156,27 @@ export class NodeElse {
 }
 
 export class NodeStmtPrint {
-  public constructor(public ident: Token) {}
+  public constructor(public print_args: NodePrintArgs) {}
 }
 
 export class NodeStmtPrintLn {
-  public constructor(public ident: Token) {}
+  public constructor(public print_args: NodePrintArgs) {}
 }
 
 export class NodeStmtAssign {
   public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodePrintArgsIdent {
+  public constructor(public ident: Token) {}
+}
+
+export class NodePrintArgsDefineExpr {
+  public constructor(public define_expr: NodeDefineExpr) {}
+}
+
+export class NodePrintArgs {
+  public constructor(
+    public value: NodePrintArgsIdent | NodePrintArgsDefineExpr
+  ) {}
 }

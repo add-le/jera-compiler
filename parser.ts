@@ -21,6 +21,9 @@ import {
   NodeElseScope,
   NodeExpr,
   NodeIf,
+  NodePrintArgs,
+  NodePrintArgsDefineExpr,
+  NodePrintArgsIdent,
   NodeProg,
   NodeScope,
   NodeStmt,
@@ -412,13 +415,14 @@ export class Parser {
     ) {
       this.consume(); // print
       this.consume(); // (
-      const ident = this.try_consume(
-        TokenType.ident,
-        'Exptected define string'
-      );
+      const print_args = this.parse_print_args();
+      if (print_args == null) {
+        console.error('Invalid print args');
+        process.exit(EXIT_FAILURE);
+      }
       this.try_consume(TokenType.par_close, "Expected ')'");
       this.try_consume(TokenType.semi_colon, "Expected ';'");
-      return new NodeStmt(new NodeStmtPrint(ident));
+      return new NodeStmt(new NodeStmtPrint(print_args));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.println &&
@@ -427,13 +431,26 @@ export class Parser {
     ) {
       this.consume(); // print
       this.consume(); // (
-      const ident = this.try_consume(
-        TokenType.ident,
-        'Exptected define string'
-      );
+      const print_args = this.parse_print_args();
+      if (print_args == null) {
+        console.error('Invalid print args');
+        process.exit(EXIT_FAILURE);
+      }
       this.try_consume(TokenType.par_close, "Expected ')'");
       this.try_consume(TokenType.semi_colon, "Expected ';'");
-      return new NodeStmt(new NodeStmtPrintLn(ident));
+      return new NodeStmt(new NodeStmtPrintLn(print_args));
+    } else {
+      return null;
+    }
+  }
+
+  private parse_print_args(): NodePrintArgs | null {
+    const define_expr: NodeDefineExpr | null = this.parse_define_expr();
+    if (define_expr != null) {
+      return new NodePrintArgs(new NodePrintArgsDefineExpr(define_expr));
+    } else if (this.peek() != null && this.peek()?.type === TokenType.ident) {
+      const ident = this.consume(); // ident
+      return new NodePrintArgs(new NodePrintArgsIdent(ident));
     } else {
       return null;
     }

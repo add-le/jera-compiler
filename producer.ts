@@ -19,6 +19,8 @@ import {
   NodeElseScope,
   NodeExpr,
   NodeIf,
+  NodePrintArgsDefineExpr,
+  NodePrintArgsIdent,
   NodeProg,
   NodeScope,
   NodeStmt,
@@ -43,7 +45,6 @@ type Var = {
 type Define = {
   value: string;
   type: 'asciz' | 'quad';
-  ascizFromQuad?: boolean;
 };
 
 export class Producer {
@@ -52,6 +53,7 @@ export class Producer {
   private defines: Map<string, Define>;
   private stack_size: number = 0;
   private label_count: number = 0;
+  private define_count: number = 0;
   private scopes: number[] = [];
   private filename: string = 'jera.s';
 
@@ -314,67 +316,129 @@ export class Producer {
   }
 
   private produce_print(print: NodeStmtPrint): void {
-    if (this.vars.has(print.ident.value ?? '')) {
-      console.error('Identifier should be declared as define string');
-      process.exit(EXIT_FAILURE);
-    }
+    if (print.print_args.value instanceof NodePrintArgsIdent) {
+      if (this.vars.has(print.print_args.value.ident.value ?? '')) {
+        console.error('Identifier should be declared as define string');
+        process.exit(EXIT_FAILURE);
+      }
 
-    if (!this.defines.has(print.ident.value + '_' ?? '')) {
-      console.error(`Identifier not declared '${print.ident.value}'`);
-      process.exit(EXIT_FAILURE);
-    }
+      if (!this.defines.has(print.print_args.value.ident.value + '_' ?? '')) {
+        console.error(
+          `Identifier not declared '${print.print_args.value.ident.value}'`
+        );
+        process.exit(EXIT_FAILURE);
+      }
 
-    const define_string: Define | undefined = this.defines.get(
-      print.ident.value + '_' ?? ''
-    );
-    if (define_string != null) {
-      if (define_string.type === 'asciz') {
-        let define_string_length: number = define_string.value.length;
-        if (define_string.value.includes('\\n')) {
-          define_string_length--;
-        }
-        appendFileSync(this.filename, '\tmov $1, %rax\n');
-        appendFileSync(this.filename, '\tmov $1, %rdi\n');
-        appendFileSync(
-          this.filename,
-          `\tlea ${print.ident.value + '_'}, %rsi\n`
-        );
-        appendFileSync(
-          this.filename,
-          `\tmov $${define_string_length + 1}, %rdx\n`
-        );
-        appendFileSync(this.filename, '\tsyscall\n');
-      } else if (define_string.type === 'quad') {
-        this.defines.set(print.ident.value + '_s' ?? '', {
-          type: 'asciz',
-          value: define_string.value,
-          ascizFromQuad: true,
-        });
-        const define_quad_s: Define | undefined = this.defines.get(
-          print.ident.value + '_s' ?? ''
-        );
-        if (define_quad_s != null) {
-          let define_string_length: number = define_quad_s.value.length;
-          if (define_quad_s.value.includes('\\n')) {
+      const define_string: Define | undefined = this.defines.get(
+        print.print_args.value.ident.value + '_' ?? ''
+      );
+      if (define_string != null) {
+        if (define_string.type === 'asciz') {
+          let define_string_length: number = define_string.value.length;
+          if (define_string.value.includes('\\n')) {
             define_string_length--;
           }
           appendFileSync(this.filename, '\tmov $1, %rax\n');
           appendFileSync(this.filename, '\tmov $1, %rdi\n');
           appendFileSync(
             this.filename,
-            `\tlea ${print.ident.value + '_s'}, %rsi\n`
+            `\tlea ${print.print_args.value.ident.value + '_'}, %rsi\n`
           );
           appendFileSync(
             this.filename,
             `\tmov $${define_string_length + 1}, %rdx\n`
           );
           appendFileSync(this.filename, '\tsyscall\n');
+        } else if (define_string.type === 'quad') {
+          this.defines.set(print.print_args.value.ident.value + '_s' ?? '', {
+            type: 'asciz',
+            value: define_string.value,
+          });
+          const define_quad_s: Define | undefined = this.defines.get(
+            print.print_args.value.ident.value + '_s' ?? ''
+          );
+          if (define_quad_s != null) {
+            let define_string_length: number = define_quad_s.value.length;
+            if (define_quad_s.value.includes('\\n')) {
+              define_string_length--;
+            }
+            appendFileSync(this.filename, '\tmov $1, %rax\n');
+            appendFileSync(this.filename, '\tmov $1, %rdi\n');
+            appendFileSync(
+              this.filename,
+              `\tlea ${print.print_args.value.ident.value + '_s'}, %rsi\n`
+            );
+            appendFileSync(
+              this.filename,
+              `\tmov $${define_string_length + 1}, %rdx\n`
+            );
+            appendFileSync(this.filename, '\tsyscall\n');
+          }
+        } else {
+          console.error(
+            'Identifier should be declared as define string or define quad'
+          );
+          process.exit(EXIT_FAILURE);
         }
-      } else {
-        console.error(
-          'Identifier should be declared as define string or define quad'
+      }
+    } else if (print.print_args.value instanceof NodePrintArgsDefineExpr) {
+      this.produce_print_args_define_expr(print.print_args.value);
+    }
+  }
+
+  private produce_print_args_define_expr(
+    print_args_define_expr: NodePrintArgsDefineExpr
+  ): void {
+    if (
+      print_args_define_expr.define_expr.value instanceof NodeDefineExprIntLit
+    ) {
+      const int_lit: string | null =
+        print_args_define_expr.define_expr.value.int_lit.value;
+
+      if (int_lit != null) {
+        const define_name: string = this.create_define();
+        this.defines.set(define_name, {
+          type: 'asciz',
+          value: int_lit,
+        });
+        let define_string_length: number = int_lit.length;
+        if (int_lit.includes('\\n')) {
+          define_string_length--;
+        }
+        appendFileSync(this.filename, '\tmov $1, %rax\n');
+        appendFileSync(this.filename, '\tmov $1, %rdi\n');
+        appendFileSync(this.filename, `\tlea ${define_name}, %rsi\n`);
+        appendFileSync(
+          this.filename,
+          `\tmov $${define_string_length + 1}, %rdx\n`
         );
-        process.exit(EXIT_FAILURE);
+        appendFileSync(this.filename, '\tsyscall\n');
+      }
+    } else if (
+      print_args_define_expr.define_expr.value instanceof
+      NodeDefineExprStringLit
+    ) {
+      const string_lit: string | null =
+        print_args_define_expr.define_expr.value.string_lit.value;
+
+      if (string_lit != null) {
+        const define_name: string = this.create_define();
+        this.defines.set(define_name, {
+          type: 'asciz',
+          value: string_lit,
+        });
+        let define_string_length: number = string_lit.length;
+        if (string_lit.includes('\\n')) {
+          define_string_length--;
+        }
+        appendFileSync(this.filename, '\tmov $1, %rax\n');
+        appendFileSync(this.filename, '\tmov $1, %rdi\n');
+        appendFileSync(this.filename, `\tlea ${define_name}, %rsi\n`);
+        appendFileSync(
+          this.filename,
+          `\tmov $${define_string_length + 1}, %rdx\n`
+        );
+        appendFileSync(this.filename, '\tsyscall\n');
       }
     }
   }
@@ -428,6 +492,10 @@ export class Producer {
     this.scopes.pop();
   }
 
+  private create_define(): string {
+    return `define${this.define_count++}`;
+  }
+
   private create_label(): string {
     return `label${this.label_count++}`;
   }
@@ -439,12 +507,7 @@ export class Producer {
       if (define.type === 'quad') {
         appendFileSync(this.filename, `${name}:\t.quad ${define.value}\n`);
       } else if (define.type === 'asciz') {
-        appendFileSync(
-          this.filename,
-          `${name}${define.ascizFromQuad !== true ? '' : ''}:\t.asciz "${
-            define.value
-          }"\n`
-        );
+        appendFileSync(this.filename, `${name}:\t.asciz "${define.value}"\n`);
       }
     }
   }
