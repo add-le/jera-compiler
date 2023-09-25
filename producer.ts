@@ -43,6 +43,7 @@ type Var = {
 type Define = {
   value: string;
   type: 'asciz' | 'quad';
+  ascizFromQuad?: boolean;
 };
 
 export class Producer {
@@ -222,7 +223,7 @@ export class Producer {
     } else if (stmt.value instanceof NodeStmtLet) {
       if (
         this.vars.has(stmt.value.ident.value ?? '') ||
-        this.defines.has(stmt.value.ident.value ?? '')
+        this.defines.has(stmt.value.ident.value + '_' ?? '')
       ) {
         console.error(
           `Identifier already declared '${stmt.value.ident.value}'`
@@ -245,7 +246,7 @@ export class Producer {
     } else if (stmt.value instanceof NodeStmtDefine) {
       if (
         this.vars.has(stmt.value.ident.value ?? '') ||
-        this.defines.has(stmt.value.ident.value ?? '')
+        this.defines.has(stmt.value.ident.value + '_' ?? '')
       ) {
         console.error(
           `Identifier already declared '${stmt.value.ident.value}'`
@@ -256,7 +257,7 @@ export class Producer {
       if (stmt.value.ident.value != null) {
         if (stmt.value.define_expr.value instanceof NodeDefineExprIntLit) {
           if (stmt.value.define_expr.value.int_lit.value != null) {
-            this.defines.set(stmt.value.ident.value, {
+            this.defines.set(stmt.value.ident.value + '_', {
               value: stmt.value.define_expr.value.int_lit.value,
               type: 'quad',
             });
@@ -268,7 +269,7 @@ export class Producer {
           stmt.value.define_expr.value instanceof NodeDefineExprStringLit
         ) {
           if (stmt.value.define_expr.value.string_lit.value != null) {
-            this.defines.set(stmt.value.ident.value, {
+            this.defines.set(stmt.value.ident.value + '_', {
               value: stmt.value.define_expr.value.string_lit.value,
               type: 'asciz',
             });
@@ -290,47 +291,77 @@ export class Producer {
         console.error('Identifier should be declared as define string');
         process.exit(EXIT_FAILURE);
       }
-      if (!this.defines.has(stmt.value.ident.value ?? '')) {
+
+      if (!this.defines.has(stmt.value.ident.value + '_' ?? '')) {
         console.error(`Identifier not declared '${stmt.value.ident.value}'`);
         process.exit(EXIT_FAILURE);
       }
 
       const define_string: Define | undefined = this.defines.get(
-        stmt.value.ident.value ?? ''
+        stmt.value.ident.value + '_' ?? ''
       );
       if (define_string != null) {
-        if (define_string.type !== 'asciz') {
-          console.error('Identifier should be declared as define string');
+        if (define_string.type === 'asciz') {
+          let define_string_length: number = define_string.value.length;
+          if (define_string.value.includes('\\n')) {
+            define_string_length--;
+          }
+          appendFileSync(this.filename, '\tmov $1, %rax\n');
+          appendFileSync(this.filename, '\tmov $1, %rdi\n');
+          appendFileSync(
+            this.filename,
+            `\tlea ${stmt.value.ident.value + '_'}, %rsi\n`
+          );
+          appendFileSync(
+            this.filename,
+            `\tmov $${define_string_length + 1}, %rdx\n`
+          );
+          appendFileSync(this.filename, '\tsyscall\n');
+        } else if (define_string.type === 'quad') {
+          this.defines.set(stmt.value.ident.value + '_s' ?? '', {
+            type: 'asciz',
+            value: define_string.value,
+            ascizFromQuad: true,
+          });
+          const define_quad_s: Define | undefined = this.defines.get(
+            stmt.value.ident.value + '_s' ?? ''
+          );
+          if (define_quad_s != null) {
+            let define_string_length: number = define_quad_s.value.length;
+            if (define_quad_s.value.includes('\\n')) {
+              define_string_length--;
+            }
+            appendFileSync(this.filename, '\tmov $1, %rax\n');
+            appendFileSync(this.filename, '\tmov $1, %rdi\n');
+            appendFileSync(
+              this.filename,
+              `\tlea ${stmt.value.ident.value + '_s'}, %rsi\n`
+            );
+            appendFileSync(
+              this.filename,
+              `\tmov $${define_string_length + 1}, %rdx\n`
+            );
+            appendFileSync(this.filename, '\tsyscall\n');
+          }
+        } else {
+          console.error(
+            'Identifier should be declared as define string or define quad'
+          );
           process.exit(EXIT_FAILURE);
         }
-        let define_string_length: number = define_string.value.length;
-        if (define_string.value.includes('\\n')) {
-          define_string_length--;
-        }
-        appendFileSync(this.filename, '\tmov $1, %rax\n');
-        appendFileSync(this.filename, '\tmov $1, %rdi\n');
-        appendFileSync(
-          this.filename,
-          `\tlea ${stmt.value.ident.value}_, %rsi\n`
-        );
-        appendFileSync(
-          this.filename,
-          `\tmov $${define_string_length + 1}, %rdx\n`
-        );
-        appendFileSync(this.filename, '\tsyscall\n');
       }
     } else if (stmt.value instanceof NodeStmtPrintLn) {
       if (this.vars.has(stmt.value.ident.value ?? '')) {
         console.error('Identifier should be declared as define string');
         process.exit(EXIT_FAILURE);
       }
-      if (!this.defines.has(stmt.value.ident.value ?? '')) {
+      if (!this.defines.has(stmt.value.ident.value + '_' ?? '')) {
         console.error(`Identifier not declared '${stmt.value.ident.value}'`);
         process.exit(EXIT_FAILURE);
       }
 
       const define_string: Define | undefined = this.defines.get(
-        stmt.value.ident.value ?? ''
+        stmt.value.ident.value + '_' ?? ''
       );
       if (define_string != null) {
         if (define_string.type !== 'asciz') {
@@ -434,9 +465,14 @@ export class Producer {
     appendFileSync(this.filename, 'newline:\t.asciz "\\n"\n');
     for (const [name, define] of this.defines.entries()) {
       if (define.type === 'quad') {
-        appendFileSync(this.filename, `${name}_:\t.quad ${define.value}\n`);
+        appendFileSync(this.filename, `${name}:\t.quad ${define.value}\n`);
       } else if (define.type === 'asciz') {
-        appendFileSync(this.filename, `${name}_:\t.asciz "${define.value}"\n`);
+        appendFileSync(
+          this.filename,
+          `${name}${define.ascizFromQuad !== true ? '' : ''}:\t.asciz "${
+            define.value
+          }"\n`
+        );
       }
     }
   }

@@ -1,2 +1,18 @@
-define hellWorld3 = "Hello, World!\n";
-print(hellWorld3);
+define newline = "\n";
+define nombre = 156425874521253654;
+define chaine = "Bonjour à tous !";
+
+print(nombre);
+print(newline);
+
+print(chaine);
+print(newline);
+
+/*  1 - mathématiques
+      - entier positif (64bits)
+    2 - gestion de variables
+      - déclaration
+      - réafectation
+    3 - flux de logique
+    4 - boucle
+*/
