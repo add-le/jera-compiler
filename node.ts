@@ -132,6 +132,10 @@ export class NodeProg {
 }
 
 export class NodeStmtIf {
+  public constructor(public _if: NodeIf) {}
+}
+
+export class NodeIf {
   public constructor(
     public expr: NodeExpr,
     public scope: NodeScope,
@@ -139,8 +143,16 @@ export class NodeStmtIf {
   ) {}
 }
 
-export class NodeElse {
+export class NodeElseIf {
+  public constructor(public _if: NodeIf) {}
+}
+
+export class NodeElseScope {
   public constructor(public scope: NodeScope) {}
+}
+
+export class NodeElse {
+  public constructor(public value: NodeElseIf | NodeElseScope) {}
 }
 
 export class NodeStmtPrint {

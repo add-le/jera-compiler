@@ -14,7 +14,11 @@ import {
   NodeBinExprSub,
   NodeDefineExprIntLit,
   NodeDefineExprStringLit,
+  NodeElse,
+  NodeElseIf,
+  NodeElseScope,
   NodeExpr,
+  NodeIf,
   NodeProg,
   NodeScope,
   NodeStmt,
@@ -280,19 +284,7 @@ export class Producer {
     } else if (stmt.value instanceof NodeScope) {
       this.produce_scope(stmt.value);
     } else if (stmt.value instanceof NodeStmtIf) {
-      this.produce_expr(stmt.value.expr);
-      this.pop('rax');
-      const else_label = this.create_label();
-      const endif_label = this.create_label();
-      appendFileSync(this.filename, '\ttest %rax, %rax\n');
-      appendFileSync(this.filename, `\tjz ${else_label}\n`);
-      this.produce_scope(stmt.value.scope);
-      appendFileSync(this.filename, `\tjmp ${endif_label}\n`);
-      appendFileSync(this.filename, `${else_label}:\n`);
-      if (stmt.value._else != null) {
-        this.produce_scope(stmt.value._else.scope);
-      }
-      appendFileSync(this.filename, `${endif_label}:\n`);
+      this.produce_if(stmt.value._if);
     } else if (stmt.value instanceof NodeStmtPrint) {
       if (this.vars.has(stmt.value.ident.value ?? '')) {
         console.error('Identifier should be declared as define string');
@@ -377,6 +369,30 @@ export class Producer {
         (this.stack_size - current_var.stack_location - 1) * 8;
       appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
     }
+  }
+
+  private produce_else(_else: NodeElse): void {
+    if (_else.value instanceof NodeElseIf) {
+      this.produce_if(_else.value._if);
+    } else if (_else.value instanceof NodeElseScope) {
+      this.produce_scope(_else.value.scope);
+    }
+  }
+
+  private produce_if(_if: NodeIf): void {
+    this.produce_expr(_if.expr);
+    this.pop('rax');
+    const else_label = this.create_label();
+    const endif_label = this.create_label();
+    appendFileSync(this.filename, '\ttest %rax, %rax\n');
+    appendFileSync(this.filename, `\tjz ${else_label}\n`);
+    this.produce_scope(_if.scope);
+    appendFileSync(this.filename, `\tjmp ${endif_label}\n`);
+    appendFileSync(this.filename, `${else_label}:\n`);
+    if (_if._else != null) {
+      this.produce_else(_if._else);
+    }
+    appendFileSync(this.filename, `${endif_label}:\n`);
   }
 
   private produce_scope(scope: NodeScope): void {

@@ -14,7 +14,7 @@
 - let **ident** = _[expr]_;
 - **ident** = _[expr]_;
 - _[scope]_
-- if (_[expr]_) _[scope]_ _[else]_
+- _[if]_
 - // _**any_chars**_ <u>EOL</u>
 - /\* _**any_chars**_ \*/
 
@@ -23,9 +23,14 @@
 - "**string_lit**"
 - **int_lit**
 
+**if**
+
+- if (_[expr]_) _[scope]_ _[else]_
+
 **else**
 
 - else _[scope]_
+- else _[if]_
 - $\epsilon$
 
 **scope**

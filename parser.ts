@@ -17,7 +17,10 @@ import {
   NodeDefineExprIntLit,
   NodeDefineExprStringLit,
   NodeElse,
+  NodeElseIf,
+  NodeElseScope,
   NodeExpr,
+  NodeIf,
   NodeProg,
   NodeScope,
   NodeStmt,
@@ -190,13 +193,58 @@ export class Parser {
     return expr_lhs;
   }
 
-  private parse_else(): NodeElse | null {
-    const scope: NodeScope | null = this.parse_scope();
-    if (scope == null) {
-      console.error('Expected scope');
-      process.exit(EXIT_FAILURE);
+  private parse_if(): NodeIf | null {
+    if (this.peek() != null && this.peek()?.type === TokenType.if) {
+      this.consume(); //if
+      this.try_consume(TokenType.par_open, "Expected '('");
+
+      const expr: NodeExpr | null = this.parse_expr();
+      if (expr == null) {
+        console.error('Expected expression');
+        process.exit(EXIT_FAILURE);
+      }
+
+      this.try_consume(TokenType.par_close, "Expected ')'");
+
+      const scope: NodeScope | null = this.parse_scope();
+      if (scope == null) {
+        console.error('Invalid scope');
+        process.exit(EXIT_FAILURE);
+      }
+
+      let _else: NodeElse | null = null;
+      if (this.peek() != null && this.peek()?.type === TokenType.else) {
+        this.consume(); // else
+        _else = this.parse_else();
+      }
+
+      return new NodeIf(expr, scope, _else);
+    } else {
+      return null;
     }
-    return new NodeElse(scope);
+  }
+
+  private parse_else(): NodeElse | null {
+    if (this.peek() != null && this.peek()?.type === TokenType.if) {
+      const else_if: NodeIf | null = this.parse_if();
+      if (else_if == null) {
+        console.error('Expected if');
+        process.exit(EXIT_FAILURE);
+      }
+      return new NodeElse(new NodeElseIf(else_if));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.curly_open
+    ) {
+      const scope: NodeScope | null = this.parse_scope();
+      if (scope == null) {
+        console.error('Expected scope');
+        process.exit(EXIT_FAILURE);
+      }
+      return new NodeElse(new NodeElseScope(scope));
+    } else {
+      return null;
+    }
   }
 
   private parse_define_expr(): NodeDefineExpr | null {
@@ -350,30 +398,12 @@ export class Parser {
       }
       return new NodeStmt(scope);
     } else if (this.peek() != null && this.peek()?.type === TokenType.if) {
-      this.consume(); //if
-      this.try_consume(TokenType.par_open, "Expected '('");
-
-      const expr: NodeExpr | null = this.parse_expr();
-      if (expr == null) {
-        console.error('Expected expression');
+      const node_if: NodeIf | null = this.parse_if();
+      if (node_if == null) {
+        console.error('Invalid if');
         process.exit(EXIT_FAILURE);
       }
-
-      this.try_consume(TokenType.par_close, "Expected ')'");
-
-      const scope: NodeScope | null = this.parse_scope();
-      if (scope == null) {
-        console.error('Invalid scope');
-        process.exit(EXIT_FAILURE);
-      }
-
-      let _else: NodeElse | null = null;
-      if (this.peek() != null && this.peek()?.type === TokenType.else) {
-        this.consume(); // else
-        _else = this.parse_else();
-      }
-
-      return new NodeStmt(new NodeStmtIf(expr, scope, _else));
+      return new NodeStmt(new NodeStmtIf(node_if));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.print &&
