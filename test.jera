@@ -1,12 +1,9 @@
-println("Bonjour à tous !");
-println("Bonjour à tous !");
-println("Bonjour à tous !");
-println("Bonjour à tous !");
-println("Bonjour à tous !");
-println("Bonjour à tous !");
-println("Bonjour à tous !");
-println("Bonjour à tous !");
-println("Bonjour à tous !");
+define define0 = "Je fais de la merde !";
+print("Bonjour tous le monde !\n");
+let mavar = 44;
+let b = 12;
+b /= 3;
+exit(b);
 
 /*  1 - mathématiques
       - entier positif (64bits)
@@ -15,4 +12,5 @@ println("Bonjour à tous !");
       - réafectation
     3 - flux de logique
     4 - boucle
+    5 - subroutines et fonction
 */

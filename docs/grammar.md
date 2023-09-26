@@ -12,7 +12,7 @@
 - const **ident** = _[expr]_;
 - define **ident** = _[define_expr]_;
 - let **ident** = _[expr]_;
-- **ident** = _[expr]_;
+- _[assign]_
 - _[scope]_
 - _[if]_
 - // _**any_chars**_ <u>EOL</u>
@@ -46,6 +46,14 @@
 
 - _[term]_
 - _[bin_expr]_
+
+**assign**
+
+- **ident** = _[expr]_;
+- **ident** += _[expr]_;
+- **ident** -= _[expr]_;
+- **ident** \*= _[expr]_;
+- **ident** /= _[expr]_;
 
 **bin_expr**
 

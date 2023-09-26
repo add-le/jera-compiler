@@ -164,7 +164,7 @@ export class NodeStmtPrintLn {
 }
 
 export class NodeStmtAssign {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(public assign: NodeAssign) {}
 }
 
 export class NodePrintArgsIdent {
@@ -178,5 +178,36 @@ export class NodePrintArgsDefineExpr {
 export class NodePrintArgs {
   public constructor(
     public value: NodePrintArgsIdent | NodePrintArgsDefineExpr
+  ) {}
+}
+
+export class NodeAssignSimple {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodeAssignAdd {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodeAssignSub {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodeAssignMulti {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodeAssignDiv {
+  public constructor(public ident: Token, public expr: NodeExpr) {}
+}
+
+export class NodeAssign {
+  public constructor(
+    public value:
+      | NodeAssignSimple
+      | NodeAssignAdd
+      | NodeAssignSub
+      | NodeAssignMulti
+      | NodeAssignDiv
   ) {}
 }

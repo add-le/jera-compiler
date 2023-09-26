@@ -1,6 +1,12 @@
 import { appendFileSync } from 'node:fs';
 import { EXIT_FAILURE } from './constants';
 import {
+  NodeAssign,
+  NodeAssignAdd,
+  NodeAssignDiv,
+  NodeAssignMulti,
+  NodeAssignSimple,
+  NodeAssignSub,
   NodeBinExpr,
   NodeBinExprAdd,
   NodeBinExprDiv,
@@ -136,6 +142,7 @@ export class Producer {
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
+      appendFileSync(this.filename, '\tmov $0, %rdx\n');
       appendFileSync(this.filename, '\tdivq %rbx\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprMulti) {
@@ -298,20 +305,47 @@ export class Producer {
       appendFileSync(this.filename, '\tmov $2, %rdx\n');
       appendFileSync(this.filename, '\tsyscall\n');
     } else if (stmt.value instanceof NodeStmtAssign) {
-      const current_var: Var | undefined = this.vars.get(
-        stmt.value.ident.value ?? ''
-      );
+      this.produce_assign(stmt.value.assign);
+    }
+  }
+
+  private produce_assign(assign: NodeAssign): void {
+    const ident: string | null = assign.value.ident.value;
+    if (ident != null) {
+      if (this.defines.has(ident + '_')) {
+        console.error(`Define identifier could not be reassign '${ident}'`);
+        process.exit(EXIT_FAILURE);
+      }
+      const current_var: Var | undefined = this.vars.get(ident);
       if (current_var == null) {
-        console.error(`Identifier not declared '${stmt.value.ident.value}'`);
+        console.error(`Identifier not declared '${ident}'`);
         process.exit(EXIT_FAILURE);
       }
 
-      this.produce_expr(stmt.value.expr);
+      this.produce_expr(assign.value.expr);
       this.pop('rax');
 
       const stack_diff: number =
         (this.stack_size - current_var.stack_location - 1) * 8;
-      appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
+
+      if (assign.value instanceof NodeAssignSimple) {
+        appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
+      } else if (assign.value instanceof NodeAssignAdd) {
+        appendFileSync(this.filename, `\tadd %rax, ${stack_diff}(%rsp)\n`);
+      } else if (assign.value instanceof NodeAssignSub) {
+        appendFileSync(this.filename, `\tsub %rax, ${stack_diff}(%rsp)\n`);
+      } else if (assign.value instanceof NodeAssignMulti) {
+        appendFileSync(this.filename, `\tmulq ${stack_diff}(%rsp)\n`);
+        appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
+      } else if (assign.value instanceof NodeAssignDiv) {
+        appendFileSync(this.filename, `\txchg %rax, ${stack_diff}(%rsp)\n`);
+        appendFileSync(this.filename, '\tmov $0, %rdx\n');
+        appendFileSync(this.filename, `\tdivq ${stack_diff}(%rsp)\n`);
+        appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
+      }
+    } else {
+      console.error('Unreachable code');
+      process.exit(EXIT_FAILURE);
     }
   }
 

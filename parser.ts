@@ -2,6 +2,12 @@
 /* eslint-disable indent */
 import { EXIT_FAILURE } from './constants';
 import {
+  NodeAssign,
+  NodeAssignAdd,
+  NodeAssignDiv,
+  NodeAssignMulti,
+  NodeAssignSimple,
+  NodeAssignSub,
   NodeBinExpr,
   NodeBinExprAdd,
   NodeBinExprDiv,
@@ -375,21 +381,13 @@ export class Parser {
       }
       this.try_consume(TokenType.semi_colon, "Expected ';'"); // ;
       return new NodeStmt(new NodeStmtDefine(ident, define_expr));
-    } else if (
-      this.peek() != null &&
-      this.peek()?.type === TokenType.ident &&
-      this.peek(1) != null &&
-      this.peek(1)?.type === TokenType.eq
-    ) {
-      const ident: Token = this.consume();
-      this.consume(); // =
-      const node_expr: NodeExpr | null = this.parse_expr();
-      if (node_expr == null) {
-        console.error('Invalid expression');
+    } else if (this.peek() != null && this.peek()?.type === TokenType.ident) {
+      const node_assign: NodeAssign | null = this.parse_assign();
+      if (node_assign == null) {
+        console.error('Expected assignment');
         process.exit(EXIT_FAILURE);
       }
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
-      return new NodeStmt(new NodeStmtAssign(ident, node_expr));
+      return new NodeStmt(new NodeStmtAssign(node_assign));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.curly_open
@@ -439,6 +437,99 @@ export class Parser {
       this.try_consume(TokenType.par_close, "Expected ')'");
       this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeStmt(new NodeStmtPrintLn(print_args));
+    } else {
+      return null;
+    }
+  }
+
+  private parse_assign(): NodeAssign | null {
+    if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.ident &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.eq
+    ) {
+      const ident: Token = this.consume();
+      this.consume(); // =
+      const node_expr: NodeExpr | null = this.parse_expr();
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeAssign(new NodeAssignSimple(ident, node_expr));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.ident &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.plus &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.eq
+    ) {
+      const ident: Token = this.consume();
+      this.consume(); // +
+      this.consume(); // =
+      const node_expr: NodeExpr | null = this.parse_expr();
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeAssign(new NodeAssignAdd(ident, node_expr));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.ident &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.minus &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.eq
+    ) {
+      const ident: Token = this.consume();
+      this.consume(); // -
+      this.consume(); // =
+      const node_expr: NodeExpr | null = this.parse_expr();
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeAssign(new NodeAssignSub(ident, node_expr));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.ident &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.star &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.eq
+    ) {
+      const ident: Token = this.consume();
+      this.consume(); // *
+      this.consume(); // =
+      const node_expr: NodeExpr | null = this.parse_expr();
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeAssign(new NodeAssignMulti(ident, node_expr));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.ident &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.slash &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.eq
+    ) {
+      const ident: Token = this.consume();
+      this.consume(); // /
+      this.consume(); // =
+      const node_expr: NodeExpr | null = this.parse_expr();
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeAssign(new NodeAssignDiv(ident, node_expr));
     } else {
       return null;
     }
