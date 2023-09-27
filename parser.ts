@@ -45,6 +45,8 @@ import {
   NodeTermIdent,
   NodeTermIntLit,
   NodeTermParen,
+  NodeTermPreDecrement,
+  NodeTermPreIncrement,
 } from './node';
 import { Token, TokenType } from './token';
 
@@ -122,6 +124,28 @@ export class Parser {
       const node_term: NodeTerm = new NodeTerm(new NodeTermParen(node_expr));
 
       return node_term;
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.plus &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.plus &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.ident
+    ) {
+      this.consume(); // +
+      this.consume(); // +
+      return new NodeTerm(new NodeTermPreIncrement(this.consume()));
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.minus &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.minus &&
+      this.peek(2) != null &&
+      this.peek(2)?.type === TokenType.ident
+    ) {
+      this.consume(); // -
+      this.consume(); // -
+      return new NodeTerm(new NodeTermPreDecrement(this.consume()));
     } else {
       return null;
     }
@@ -280,7 +304,11 @@ export class Parser {
   }
 
   private parse_stmt(): NodeStmt | null {
-    if (
+    const node_expr: NodeExpr | null = this.parse_expr();
+    if (node_expr != null) {
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeStmt(node_expr);
+    } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.exit &&
       this.peek(1) != null &&

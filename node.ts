@@ -68,9 +68,22 @@ export class NodeBinExpr {
   ) {}
 }
 
+export class NodeTermPreIncrement {
+  public constructor(public ident: Token) {}
+}
+
+export class NodeTermPreDecrement {
+  public constructor(public ident: Token) {}
+}
+
 export class NodeTerm {
   public constructor(
-    public value: NodeTermIntLit | NodeTermIdent | NodeTermParen
+    public value:
+      | NodeTermIntLit
+      | NodeTermIdent
+      | NodeTermParen
+      | NodeTermPreIncrement
+      | NodeTermPreDecrement
   ) {}
 }
 
@@ -115,6 +128,7 @@ export class NodeStmt {
       | NodeStmtPrint
       | NodeStmtLet
       | NodeScope
+      | NodeExpr
       | NodeStmtIf
       | NodeStmtAssign
       | NodeStmtConst

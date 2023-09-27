@@ -12,6 +12,7 @@
 - const **ident** = _[expr]_;
 - define **ident** = _[define_expr]_;
 - let **ident** = _[expr]_;
+- _[expr]_;
 - _[assign]_
 - _[scope]_
 - _[if]_
@@ -72,6 +73,8 @@
 
 - **int_lit**
 - **ident**
+- ++**ident**
+- --**ident**
 - (_[expr]_)
 
 ## Terminaux

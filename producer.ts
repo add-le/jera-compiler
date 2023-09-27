@@ -42,6 +42,8 @@ import {
   NodeTermIdent,
   NodeTermIntLit,
   NodeTermParen,
+  NodeTermPreDecrement,
+  NodeTermPreIncrement,
 } from './node';
 
 type Var = {
@@ -119,6 +121,64 @@ export class Producer {
       }
     } else if (term.value instanceof NodeTermParen) {
       this.produce_expr(term.value.expr);
+    } else if (term.value instanceof NodeTermPreIncrement) {
+      const ident: string | null = term.value.ident.value;
+      if (ident != null) {
+        if (this.defines.has(ident)) {
+          console.error('Define quad or asciz are immutable.');
+          process.exit(EXIT_FAILURE);
+        }
+        const curr_var: Var | undefined = this.vars.get(ident);
+        if (curr_var == null) {
+          console.error(`Invalid identifier '${ident}'.`);
+          process.exit(EXIT_FAILURE);
+        }
+        appendFileSync(
+          this.filename,
+          `\tincq ${
+            (this.stack_size - 1 - curr_var.stack_location) * 8
+          }(%rsp)\n`
+        );
+        appendFileSync(
+          this.filename,
+          `\tmov ${
+            (this.stack_size - 1 - curr_var.stack_location) * 8
+          }(%rsp), %rax\n`
+        );
+        this.push('rax');
+      } else {
+        console.error('Unreachable code.');
+        process.exit(EXIT_FAILURE);
+      }
+    } else if (term.value instanceof NodeTermPreDecrement) {
+      const ident: string | null = term.value.ident.value;
+      if (ident != null) {
+        if (this.defines.has(ident)) {
+          console.error('Define quad or asciz are immutable.');
+          process.exit(EXIT_FAILURE);
+        }
+        const curr_var: Var | undefined = this.vars.get(ident);
+        if (curr_var == null) {
+          console.error(`Invalid identifier '${ident}'.`);
+          process.exit(EXIT_FAILURE);
+        }
+        appendFileSync(
+          this.filename,
+          `\tdecq ${
+            (this.stack_size - 1 - curr_var.stack_location) * 8
+          }(%rsp)\n`
+        );
+        appendFileSync(
+          this.filename,
+          `\tmov ${
+            (this.stack_size - 1 - curr_var.stack_location) * 8
+          }(%rsp), %rax\n`
+        );
+        this.push('rax');
+      } else {
+        console.error('Unreachable code.');
+        process.exit(EXIT_FAILURE);
+      }
     }
   }
 
@@ -306,6 +366,8 @@ export class Producer {
       appendFileSync(this.filename, '\tsyscall\n');
     } else if (stmt.value instanceof NodeStmtAssign) {
       this.produce_assign(stmt.value.assign);
+    } else if (stmt.value instanceof NodeExpr) {
+      this.produce_expr(stmt.value);
     }
   }
 

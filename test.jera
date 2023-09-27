@@ -2,8 +2,10 @@ define define0 = "Je fais de la merde !";
 print("Bonjour tous le monde !\n");
 let mavar = 44;
 let b = 12;
-b /= 3;
-exit(b);
+let c = 1;
+// c += ++b;
+--b;
+exit(++b);
 
 /*  1 - mathématiques
       - entier positif (64bits)
