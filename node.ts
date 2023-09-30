@@ -5,7 +5,7 @@ export class NodeTermIntLit {
 }
 
 export class NodeTermIdent {
-  public constructor(public ident: Token) {}
+  public constructor(public ident: Token, public post: NodePost | null) {}
 }
 
 export class NodeTermParen {
@@ -223,5 +223,19 @@ export class NodeAssign {
       | NodeAssignSub
       | NodeAssignMulti
       | NodeAssignDiv
+  ) {}
+}
+
+export class NodeTermPostIncrement {
+  public constructor() {}
+}
+
+export class NodeTermPostDecrement {
+  public constructor() {}
+}
+
+export class NodePost {
+  public constructor(
+    public value: NodeTermPostIncrement | NodeTermPostDecrement
   ) {}
 }

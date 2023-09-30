@@ -42,6 +42,8 @@ import {
   NodeTermIdent,
   NodeTermIntLit,
   NodeTermParen,
+  NodeTermPostDecrement,
+  NodeTermPostIncrement,
   NodeTermPreDecrement,
   NodeTermPreIncrement,
 } from './node';
@@ -101,6 +103,10 @@ export class Producer {
       const curr_define: Define | undefined = this.defines.get(
         term.value.ident.value ?? ''
       );
+      if (curr_define != null && term.value.post != null) {
+        console.error('Define quad or asciz are immutable.');
+        process.exit(EXIT_FAILURE);
+      }
       if (curr_var != null) {
         appendFileSync(
           this.filename,
@@ -109,6 +115,23 @@ export class Producer {
           }(%rsp), %rax\n`
         );
         this.push('rax');
+        if (term.value.post != null) {
+          if (term.value.post.value instanceof NodeTermPostIncrement) {
+            appendFileSync(
+              this.filename,
+              `\tincq ${
+                (this.stack_size - 1 - curr_var.stack_location) * 8
+              }(%rsp)\n`
+            );
+          } else if (term.value.post.value instanceof NodeTermPostDecrement) {
+            appendFileSync(
+              this.filename,
+              `\tdecq ${
+                (this.stack_size - 1 - curr_var.stack_location) * 8
+              }(%rsp)\n`
+            );
+          }
+        }
       } else if (curr_define != null) {
         appendFileSync(
           this.filename,

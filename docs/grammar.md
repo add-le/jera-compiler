@@ -72,10 +72,16 @@
 **term**
 
 - **int_lit**
-- **ident**
+- **ident**_[post]_
 - ++**ident**
 - --**ident**
 - (_[expr]_)
+
+**post**
+
+- ++
+- \--
+- $\epsilon$
 
 ## Terminaux
 

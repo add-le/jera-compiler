@@ -27,6 +27,7 @@ import {
   NodeElseScope,
   NodeExpr,
   NodeIf,
+  NodePost,
   NodePrintArgs,
   NodePrintArgsDefineExpr,
   NodePrintArgsIdent,
@@ -45,6 +46,8 @@ import {
   NodeTermIdent,
   NodeTermIntLit,
   NodeTermParen,
+  NodeTermPostDecrement,
+  NodeTermPostIncrement,
   NodeTermPreDecrement,
   NodeTermPreIncrement,
 } from './node';
@@ -91,6 +94,30 @@ export class Parser {
     }
   }
 
+  private parse_post(): NodePost | null {
+    if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.plus &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.plus
+    ) {
+      this.consume(); // +
+      this.consume(); // +
+      return new NodePost(new NodeTermPostIncrement());
+    } else if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.minus &&
+      this.peek(1) != null &&
+      this.peek(1)?.type === TokenType.minus
+    ) {
+      this.consume(); // -
+      this.consume(); // -
+      return new NodePost(new NodeTermPostDecrement());
+    } else {
+      return null;
+    }
+  }
+
   private parse_term(): NodeTerm | null {
     if (this.peek() != null && this.peek()?.type === TokenType.int_lit) {
       const node_term: NodeTerm = new NodeTerm(
@@ -99,11 +126,9 @@ export class Parser {
 
       return node_term;
     } else if (this.peek() != null && this.peek()?.type === TokenType.ident) {
-      const node_term: NodeTerm = new NodeTerm(
-        new NodeTermIdent(this.consume())
-      );
-
-      return node_term;
+      const ident: Token = this.consume();
+      const post: NodePost | null = this.parse_post();
+      return new NodeTerm(new NodeTermIdent(ident, post));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.par_open
