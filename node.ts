@@ -121,6 +121,10 @@ export class NodeDefineExpr {
   ) {}
 }
 
+export class NodeStmtWhile {
+  public constructor(public expr: NodeExpr, public scope: NodeScope) {}
+}
+
 export class NodeStmt {
   public constructor(
     public value:
@@ -134,6 +138,7 @@ export class NodeStmt {
       | NodeStmtConst
       | NodeStmtDefine
       | NodeStmtPrintLn
+      | NodeStmtWhile
   ) {}
 }
 

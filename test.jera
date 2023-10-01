@@ -1,6 +1,15 @@
-let b = 10;
-b--;
-exit(b);
+println("Tour de boucle");
+println("Tour de boucle");
+println("Tour de boucle");
+println("Tour de boucle");
+
+println("Tour de boucle");
+println("Tour de boucle");
+println("Tour de boucle");
+println("Tour de boucle");
+
+
+exit(0);
 
 /*  1 - mathématiques
       - entier positif (64bits)
@@ -8,6 +17,8 @@ exit(b);
       - déclaration
       - réafectation
     3 - flux de logique
+      - if
     4 - boucle
+      - while
     5 - subroutines et fonction
 */

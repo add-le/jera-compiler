@@ -38,6 +38,7 @@ import {
   NodeStmtLet,
   NodeStmtPrint,
   NodeStmtPrintLn,
+  NodeStmtWhile,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -391,6 +392,18 @@ export class Producer {
       this.produce_assign(stmt.value.assign);
     } else if (stmt.value instanceof NodeExpr) {
       this.produce_expr(stmt.value);
+      this.pop('rax');
+    } else if (stmt.value instanceof NodeStmtWhile) {
+      const start_label: string = this.create_label();
+      const end_label: string = this.create_label();
+      appendFileSync(this.filename, `\t${start_label}:\n`);
+      this.produce_expr(stmt.value.expr);
+      this.pop('rax');
+      appendFileSync(this.filename, '\ttest %rax, %rax\n');
+      appendFileSync(this.filename, `\tjz ${end_label}\n`);
+      this.produce_scope(stmt.value.scope);
+      appendFileSync(this.filename, `\tjmp ${start_label}\n`);
+      appendFileSync(this.filename, `\t${end_label}:\n`);
     }
   }
 

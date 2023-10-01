@@ -12,10 +12,11 @@
 - const **ident** = _[expr]_;
 - define **ident** = _[define_expr]_;
 - let **ident** = _[expr]_;
-- _[expr]_;
 - _[assign]_
+- _[expr]_;
 - _[scope]_
 - _[if]_
+- while (_[expr]_) _[scope]_
 - // _**any_chars**_ <u>EOL</u>
 - /\* _**any_chars**_ \*/
 

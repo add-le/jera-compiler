@@ -94,6 +94,12 @@ export class Lexer {
             value: null,
           });
           buffer = [];
+        } else if (buffer.join('') === 'while') {
+          tokens.push({
+            type: TokenType.while,
+            value: null,
+          });
+          buffer = [];
         } else if (buffer.join('') === 'define') {
           tokens.push({
             type: TokenType.define,

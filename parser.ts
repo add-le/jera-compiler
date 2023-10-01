@@ -42,6 +42,7 @@ import {
   NodeStmtLet,
   NodeStmtPrint,
   NodeStmtPrintLn,
+  NodeStmtWhile,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -329,9 +330,44 @@ export class Parser {
   }
 
   private parse_stmt(): NodeStmt | null {
-    const node_expr: NodeExpr | null = this.parse_expr();
-    if (node_expr != null) {
+    let node_expr: NodeExpr | null = null;
+    const try_node_expr = () => {
+      node_expr = this.parse_expr();
+      return node_expr;
+    };
+    if (
+      this.peek() != null &&
+      this.peek()?.type === TokenType.ident &&
+      ((this.peek(1) != null && this.peek(1)?.type === TokenType.eq) ||
+        (this.peek(1) != null &&
+          this.peek(1)?.type === TokenType.plus &&
+          this.peek(2) != null &&
+          this.peek(2)?.type === TokenType.eq) ||
+        (this.peek(1) != null &&
+          this.peek(1)?.type === TokenType.minus &&
+          this.peek(2) != null &&
+          this.peek(2)?.type === TokenType.eq) ||
+        (this.peek(1) != null &&
+          this.peek(1)?.type === TokenType.star &&
+          this.peek(2) != null &&
+          this.peek(2)?.type === TokenType.eq) ||
+        (this.peek(1) != null &&
+          this.peek(1)?.type === TokenType.slash &&
+          this.peek(2) != null &&
+          this.peek(2)?.type === TokenType.eq))
+    ) {
+      const node_assign: NodeAssign | null = this.parse_assign();
+      if (node_assign == null) {
+        console.error('Expected assignment');
+        process.exit(EXIT_FAILURE);
+      }
+      return new NodeStmt(new NodeStmtAssign(node_assign));
+    } else if (try_node_expr() != null) {
       this.try_consume(TokenType.semi_colon, "Expected ';'");
+      if (node_expr == null) {
+        console.error('Invalid expression');
+        process.exit(EXIT_FAILURE);
+      }
       return new NodeStmt(node_expr);
     } else if (
       this.peek() != null &&
@@ -434,13 +470,6 @@ export class Parser {
       }
       this.try_consume(TokenType.semi_colon, "Expected ';'"); // ;
       return new NodeStmt(new NodeStmtDefine(ident, define_expr));
-    } else if (this.peek() != null && this.peek()?.type === TokenType.ident) {
-      const node_assign: NodeAssign | null = this.parse_assign();
-      if (node_assign == null) {
-        console.error('Expected assignment');
-        process.exit(EXIT_FAILURE);
-      }
-      return new NodeStmt(new NodeStmtAssign(node_assign));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.curly_open
@@ -490,9 +519,34 @@ export class Parser {
       this.try_consume(TokenType.par_close, "Expected ')'");
       this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeStmt(new NodeStmtPrintLn(print_args));
+    } else if (this.peek() != null && this.peek()?.type === TokenType.while) {
+      this.consume(); // while
+      this.try_consume(TokenType.par_open, "Expected '('");
+      const node_expr: NodeExpr = this.try_parse(
+        this.parse_expr.bind(this),
+        'Invalid expression'
+      );
+      this.try_consume(TokenType.par_close, "Expected ')'");
+      const node_scope: NodeScope = this.try_parse(
+        this.parse_scope.bind(this),
+        'Invalid scope'
+      );
+      return new NodeStmt(new NodeStmtWhile(node_expr, node_scope));
     } else {
       return null;
     }
+  }
+
+  private try_parse<T>(
+    parse_function: () => T,
+    msg: string
+  ): NonNullable<T> | never {
+    const parse_fn = parse_function();
+    if (parse_fn == null) {
+      console.error(msg);
+      process.exit(EXIT_FAILURE);
+    }
+    return parse_fn;
   }
 
   private parse_assign(): NodeAssign | null {
