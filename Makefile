@@ -15,8 +15,8 @@ test:
 	ld jera.o
 
 ts:
-	gcc -c test.s
-	ld test.o
+	as test.s -o test.o
+	ld libs/jera.io.o test.o -o a.out
 
 print:
 	gcc -c print.s

@@ -1,9 +1,9 @@
-.global print
+.global io.print
 
-print:
+io.print:
     xor %r8, %r8
     mov %rdi, %rax
-start_loop:
+    start_loop:
     xor %rdx, %rdx
     mov $10, %rcx
     div %rcx

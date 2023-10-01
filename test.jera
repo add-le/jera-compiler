@@ -1,15 +1,6 @@
-println("Tour de boucle");
-println("Tour de boucle");
-println("Tour de boucle");
-println("Tour de boucle");
 
-println("Tour de boucle");
-println("Tour de boucle");
-println("Tour de boucle");
-println("Tour de boucle");
-
-
-exit(0);
+let i = 0;
+while(i < 100) { println(i); i++; }
 
 /*  1 - mathématiques
       - entier positif (64bits)

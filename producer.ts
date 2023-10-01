@@ -447,11 +447,29 @@ export class Producer {
     }
   }
 
+  private produce_print_args_ident(print_args_ident: NodePrintArgsIdent): void {
+    const curr_var: Var | undefined = this.vars.get(
+      print_args_ident.ident.value ?? ''
+    );
+    if (curr_var != null) {
+      appendFileSync(
+        this.filename,
+        `\tmov ${
+          (this.stack_size - 1 - curr_var.stack_location) * 8
+        }(%rsp), %rdi\n`
+      );
+      appendFileSync(this.filename, '\tcall io.print\n');
+    } else {
+      console.error('Unreachable code');
+      process.exit(EXIT_FAILURE);
+    }
+  }
+
   private produce_print(print: NodeStmtPrint): void {
     if (print.print_args.value instanceof NodePrintArgsIdent) {
       if (this.vars.has(print.print_args.value.ident.value ?? '')) {
-        console.error('Identifier should be declared as define string');
-        process.exit(EXIT_FAILURE);
+        this.produce_print_args_ident(print.print_args.value);
+        return;
       }
 
       if (!this.defines.has(print.print_args.value.ident.value + '_' ?? '')) {
