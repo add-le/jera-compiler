@@ -4,6 +4,7 @@
   "description": "The compiler for the JeraScript programming language.",
   "main": "main.ts",
   "scripts": {
+    "compile:libs": "(cd libs && for i in *.s; do as $i -o ${i%.s}.o; done)",
     "compile": "rm -rf test.s && npx ts-node main.ts test.jera",
     "all": "npm run compile && make ts && ./a.out; echo $?",
     "test": "npx jest"
