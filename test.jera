@@ -12,4 +12,7 @@ while(i < 100) { println(i); i++; }
     4 - boucle
       - while
     5 - subroutines et fonction
+    6 - standard lib
+      - jera.io
+        - print
 */
