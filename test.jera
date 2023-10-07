@@ -1,4 +1,6 @@
-for
+println(22);
+print(33);
+print("\n");
 
 /*  1 - mathématiques
       - entier positif (64bits)

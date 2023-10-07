@@ -22,6 +22,19 @@ export class Lexer {
     ['\n', TokenType.newline],
   ]);
 
+  private keyword_to_token = new Map<string, TokenType>([
+    ['exit', TokenType.exit],
+    ['print', TokenType.print],
+    ['println', TokenType.println],
+    ['let', TokenType.let],
+    ['if', TokenType.if],
+    ['else', TokenType.else],
+    ['for', TokenType.for],
+    ['while', TokenType.while],
+    ['const', TokenType.const],
+    ['define', TokenType.define],
+  ]);
+
   public constructor(src: string) {
     // Remove comment lines which start with '//'
     // And remove multilines comment with pattern /* ... */
@@ -52,63 +65,9 @@ export class Lexer {
           buffer.push(this.consume());
         }
 
-        if (buffer.join('') === 'exit') {
+        if (this.keyword_to_token.has(buffer.join(''))) {
           tokens.push({
-            type: TokenType.exit,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'let') {
-          tokens.push({
-            type: TokenType.let,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'if') {
-          tokens.push({
-            type: TokenType.if,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'println') {
-          tokens.push({
-            type: TokenType.println,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'print') {
-          tokens.push({
-            type: TokenType.print,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'else') {
-          tokens.push({
-            type: TokenType.else,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'const') {
-          tokens.push({
-            type: TokenType.const,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'while') {
-          tokens.push({
-            type: TokenType.while,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'for') {
-          tokens.push({
-            type: TokenType.for,
-            value: null,
-          });
-          buffer = [];
-        } else if (buffer.join('') === 'define') {
-          tokens.push({
-            type: TokenType.define,
+            type: <TokenType>this.keyword_to_token.get(buffer.join('')),
             value: null,
           });
           buffer = [];
