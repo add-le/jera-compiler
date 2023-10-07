@@ -3,9 +3,9 @@
 io.print:
     xor %r8, %r8
     mov %rdi, %rax
+    mov $10, %rcx
     start_loop:
     xor %rdx, %rdx
-    mov $10, %rcx
     div %rcx
     add $48, %rdx
     push %rdx
@@ -20,3 +20,4 @@ io.print:
     syscall
     add %r8, %rsp
     ret
+
