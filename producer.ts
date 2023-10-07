@@ -73,13 +73,13 @@ export class Producer {
   /**
    *
    * @param {NodeProg} root
-   * @param {string} filename Name of the assembly file produce.
+   * @param {string} [filename="jera.s"] Name of the assembly file produce.
    */
-  public constructor(root: NodeProg, filename: string) {
+  public constructor(root: NodeProg, filename: string = 'jera.s') {
     this.root = root;
     this.vars = new Map();
     this.defines = new Map();
-    this.filename = filename.replace('.jera', '.s');
+    this.filename = filename;
   }
 
   private pop(reg: string): void {

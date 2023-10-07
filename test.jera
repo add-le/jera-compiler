@@ -1,7 +1,7 @@
 let calcul = 0;
 calcul++;
 calcul*=2;
-print(calcul);
+println(calcul);
 
 /*  1 - mathématiques
       - entier positif (64bits)
