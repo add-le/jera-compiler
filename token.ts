@@ -29,6 +29,7 @@ export enum TokenType {
   string_lit,
   quotation_mark,
   while,
+  for,
 }
 
 export type Token = {

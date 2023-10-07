@@ -18,12 +18,15 @@ import {
   NodeBinExprMulti,
   NodeBinExprNotEqual,
   NodeBinExprSub,
+  NodeBlock,
+  NodeControl,
   NodeDefineExprIntLit,
   NodeDefineExprStringLit,
   NodeElse,
   NodeElseIf,
   NodeElseScope,
   NodeExpr,
+  NodeFor,
   NodeIf,
   NodePrintArgsDefineExpr,
   NodePrintArgsIdent,
@@ -34,11 +37,9 @@ import {
   NodeStmtConst,
   NodeStmtDefine,
   NodeStmtExit,
-  NodeStmtIf,
   NodeStmtLet,
   NodeStmtPrint,
   NodeStmtPrintLn,
-  NodeStmtWhile,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -47,6 +48,7 @@ import {
   NodeTermPostIncrement,
   NodeTermPreDecrement,
   NodeTermPreIncrement,
+  NodeWhile,
 } from './node';
 
 type Var = {
@@ -375,10 +377,6 @@ export class Producer {
         console.error('Unreachable code');
         process.exit(EXIT_FAILURE);
       }
-    } else if (stmt.value instanceof NodeScope) {
-      this.produce_scope(stmt.value);
-    } else if (stmt.value instanceof NodeStmtIf) {
-      this.produce_if(stmt.value._if);
     } else if (stmt.value instanceof NodeStmtPrint) {
       this.produce_print(stmt.value);
     } else if (stmt.value instanceof NodeStmtPrintLn) {
@@ -393,17 +391,6 @@ export class Producer {
     } else if (stmt.value instanceof NodeExpr) {
       this.produce_expr(stmt.value);
       this.pop('rax');
-    } else if (stmt.value instanceof NodeStmtWhile) {
-      const start_label: string = this.create_label();
-      const end_label: string = this.create_label();
-      appendFileSync(this.filename, `\t${start_label}:\n`);
-      this.produce_expr(stmt.value.expr);
-      this.pop('rax');
-      appendFileSync(this.filename, '\ttest %rax, %rax\n');
-      appendFileSync(this.filename, `\tjz ${end_label}\n`);
-      this.produce_scope(stmt.value.scope);
-      appendFileSync(this.filename, `\tjmp ${start_label}\n`);
-      appendFileSync(this.filename, `\t${end_label}:\n`);
     }
   }
 
@@ -619,8 +606,8 @@ export class Producer {
 
   private produce_scope(scope: NodeScope): void {
     this.begin_scope();
-    for (const statement of scope.stmts) {
-      this.produce_stmt(statement);
+    for (const block of scope.blocks) {
+      this.produce_block(block);
     }
     this.end_scope();
   }
@@ -662,14 +649,44 @@ export class Producer {
     }
   }
 
+  private produce_control(control: NodeControl): void {
+    if (control.value instanceof NodeIf) {
+      this.produce_if(control.value);
+    } else if (control.value instanceof NodeWhile) {
+      const start_label: string = this.create_label();
+      const end_label: string = this.create_label();
+      appendFileSync(this.filename, `\t${start_label}:\n`);
+      this.produce_expr(control.value.expr);
+      this.pop('rax');
+      appendFileSync(this.filename, '\ttest %rax, %rax\n');
+      appendFileSync(this.filename, `\tjz ${end_label}\n`);
+      this.produce_scope(control.value.scope);
+      appendFileSync(this.filename, `\tjmp ${start_label}\n`);
+      appendFileSync(this.filename, `\t${end_label}:\n`);
+    } else if (control.value instanceof NodeFor) {
+      console.error('Not implemented');
+      process.exit(EXIT_FAILURE);
+    }
+  }
+
+  private produce_block(block: NodeBlock): void {
+    if (block.value instanceof NodeScope) {
+      this.produce_scope(block.value);
+    } else if (block.value instanceof NodeStmt) {
+      this.produce_stmt(block.value);
+    } else if (block.value instanceof NodeControl) {
+      this.produce_control(block.value);
+    }
+  }
+
   public producer(): void {
     appendFileSync(
       this.filename,
       '.global _start\n\n.section .text\n_start:\n'
     );
 
-    for (const stmt of this.root.stmts) {
-      this.produce_stmt(stmt);
+    for (const block of this.root.blocks) {
+      this.produce_block(block);
     }
 
     appendFileSync(this.filename, '\tmov $60, %rax\n');

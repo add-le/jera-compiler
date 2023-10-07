@@ -19,6 +19,8 @@ import {
   NodeBinExprMulti,
   NodeBinExprNotEqual,
   NodeBinExprSub,
+  NodeBlock,
+  NodeControl,
   NodeDefineExpr,
   NodeDefineExprIntLit,
   NodeDefineExprStringLit,
@@ -38,11 +40,9 @@ import {
   NodeStmtConst,
   NodeStmtDefine,
   NodeStmtExit,
-  NodeStmtIf,
   NodeStmtLet,
   NodeStmtPrint,
   NodeStmtPrintLn,
-  NodeStmtWhile,
   NodeTerm,
   NodeTermIdent,
   NodeTermIntLit,
@@ -51,6 +51,7 @@ import {
   NodeTermPostIncrement,
   NodeTermPreDecrement,
   NodeTermPreIncrement,
+  NodeWhile,
 } from './node';
 import { Token, TokenType } from './token';
 
@@ -363,7 +364,6 @@ export class Parser {
       }
       return new NodeStmt(new NodeStmtAssign(node_assign));
     } else if (try_node_expr() != null) {
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       if (node_expr == null) {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
@@ -381,20 +381,7 @@ export class Parser {
       const node_expr: NodeExpr | null = this.parse_expr(0);
       if (node_expr != null) {
         const node_stmt: NodeStmt = new NodeStmt(new NodeStmtExit(node_expr));
-
-        if (
-          this.peek(0) == null ||
-          this.peek()?.type !== TokenType.par_close ||
-          this.peek(1) == null ||
-          this.peek(1)?.type !== TokenType.semi_colon
-        ) {
-          console.error("Expected ')' or ';'");
-          process.exit(EXIT_FAILURE);
-        } else {
-          this.consume();
-          this.consume();
-        }
-
+        this.try_consume(TokenType.par_close, "Expected ')");
         return node_stmt;
       } else {
         console.error('Invalid expression');
@@ -416,14 +403,6 @@ export class Parser {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
-
-      if (this.peek() == null || this.peek()?.type !== TokenType.semi_colon) {
-        console.error("Expected ';'");
-        process.exit(EXIT_FAILURE);
-      } else {
-        this.consume();
-      }
-
       const node_stmt: NodeStmt = new NodeStmt(
         new NodeStmtLet(ident, node_expr)
       );
@@ -445,12 +424,6 @@ export class Parser {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
-      if (this.peek() == null || this.peek()?.type !== TokenType.semi_colon) {
-        console.error("Expected ';'");
-        process.exit(EXIT_FAILURE);
-      } else {
-        this.consume(); // ;
-      }
       return new NodeStmt(new NodeStmtConst(ident, node_expr));
     } else if (
       this.peek() != null &&
@@ -468,25 +441,8 @@ export class Parser {
         console.error('Invalid define expression');
         process.exit(EXIT_FAILURE);
       }
-      this.try_consume(TokenType.semi_colon, "Expected ';'"); // ;
+
       return new NodeStmt(new NodeStmtDefine(ident, define_expr));
-    } else if (
-      this.peek() != null &&
-      this.peek()?.type === TokenType.curly_open
-    ) {
-      const scope: NodeScope | null = this.parse_scope();
-      if (scope == null) {
-        console.error('Invalid scope');
-        process.exit(EXIT_FAILURE);
-      }
-      return new NodeStmt(scope);
-    } else if (this.peek() != null && this.peek()?.type === TokenType.if) {
-      const node_if: NodeIf | null = this.parse_if();
-      if (node_if == null) {
-        console.error('Invalid if');
-        process.exit(EXIT_FAILURE);
-      }
-      return new NodeStmt(new NodeStmtIf(node_if));
     } else if (
       this.peek() != null &&
       this.peek()?.type === TokenType.print &&
@@ -501,7 +457,6 @@ export class Parser {
         process.exit(EXIT_FAILURE);
       }
       this.try_consume(TokenType.par_close, "Expected ')'");
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeStmt(new NodeStmtPrint(print_args));
     } else if (
       this.peek() != null &&
@@ -517,8 +472,48 @@ export class Parser {
         process.exit(EXIT_FAILURE);
       }
       this.try_consume(TokenType.par_close, "Expected ')'");
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeStmt(new NodeStmtPrintLn(print_args));
+    } else {
+      return null;
+    }
+  }
+
+  private parse_block(): NodeBlock | null {
+    if (this.peek() != null && this.peek()?.type === TokenType.curly_open) {
+      const scope: NodeScope | null = this.parse_scope();
+      if (scope == null) {
+        console.error('Invalid scope');
+        process.exit(EXIT_FAILURE);
+      }
+      return new NodeBlock(scope);
+    } else if (
+      this.peek() != null &&
+      (this.peek()?.type === TokenType.if ||
+        this.peek()?.type === TokenType.for ||
+        this.peek()?.type === TokenType.while)
+    ) {
+      const control: NodeControl = this.try_parse(
+        this.parse_control.bind(this),
+        'Invalid control'
+      );
+      return new NodeBlock(control);
+    } else {
+      const stmt: NodeStmt | null = this.parse_stmt();
+      if (stmt == null) {
+        return null;
+      }
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      return new NodeBlock(stmt);
+    }
+  }
+
+  private parse_control(): NodeControl | null {
+    if (this.peek() != null && this.peek()?.type === TokenType.if) {
+      const node_if: NodeIf = this.try_parse(
+        this.parse_if.bind(this),
+        'Invalid if'
+      );
+      return new NodeControl(node_if);
     } else if (this.peek() != null && this.peek()?.type === TokenType.while) {
       this.consume(); // while
       this.try_consume(TokenType.par_open, "Expected '('");
@@ -531,7 +526,10 @@ export class Parser {
         this.parse_scope.bind(this),
         'Invalid scope'
       );
-      return new NodeStmt(new NodeStmtWhile(node_expr, node_scope));
+      return new NodeControl(new NodeWhile(node_expr, node_scope));
+    } else if (this.peek() != null && this.peek()?.type === TokenType.for) {
+      console.error('Not implemented');
+      process.exit(EXIT_FAILURE);
     } else {
       return null;
     }
@@ -563,7 +561,6 @@ export class Parser {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeAssign(new NodeAssignSimple(ident, node_expr));
     } else if (
       this.peek() != null &&
@@ -581,7 +578,6 @@ export class Parser {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeAssign(new NodeAssignAdd(ident, node_expr));
     } else if (
       this.peek() != null &&
@@ -599,7 +595,6 @@ export class Parser {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeAssign(new NodeAssignSub(ident, node_expr));
     } else if (
       this.peek() != null &&
@@ -617,7 +612,6 @@ export class Parser {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeAssign(new NodeAssignMulti(ident, node_expr));
     } else if (
       this.peek() != null &&
@@ -635,7 +629,6 @@ export class Parser {
         console.error('Invalid expression');
         process.exit(EXIT_FAILURE);
       }
-      this.try_consume(TokenType.semi_colon, "Expected ';'");
       return new NodeAssign(new NodeAssignDiv(ident, node_expr));
     } else {
       return null;
@@ -657,22 +650,16 @@ export class Parser {
   private parse_scope(): NodeScope | null {
     if (this.peek() != null && this.peek()?.type === TokenType.curly_open) {
       this.consume(); // {
-      const stmts: NodeStmt[] = [];
+      const blocks: NodeBlock[] = [];
 
-      let stmt = this.parse_stmt();
-      while (stmt != null) {
-        stmts.push(stmt);
-        stmt = this.parse_stmt();
+      let block = this.parse_block();
+      while (block != null) {
+        blocks.push(block);
+        block = this.parse_block();
       }
 
-      if (this.peek() == null || this.peek()?.type !== TokenType.curly_close) {
-        console.error("Expected '}'");
-        process.exit(EXIT_FAILURE);
-      }
-
-      this.consume(); // }
-
-      return new NodeScope(stmts);
+      this.try_consume(TokenType.curly_close, "Expected '}'");
+      return new NodeScope(blocks);
     } else {
       return null;
     }
@@ -691,11 +678,11 @@ export class Parser {
     const node_prog: NodeProg = new NodeProg([]);
 
     while (this.peek() != null) {
-      const node_stmt = this.parse_stmt();
-      if (node_stmt != null) {
-        node_prog.stmts.push(node_stmt);
+      const node_block: NodeBlock | null = this.parse_block();
+      if (node_block != null) {
+        node_prog.blocks.push(node_block);
       } else {
-        console.error('Invalid statement');
+        console.error('Invalid block');
         process.exit(EXIT_FAILURE);
       }
     }

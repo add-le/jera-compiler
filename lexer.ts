@@ -100,6 +100,12 @@ export class Lexer {
             value: null,
           });
           buffer = [];
+        } else if (buffer.join('') === 'for') {
+          tokens.push({
+            type: TokenType.for,
+            value: null,
+          });
+          buffer = [];
         } else if (buffer.join('') === 'define') {
           tokens.push({
             type: TokenType.define,

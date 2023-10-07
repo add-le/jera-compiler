@@ -121,7 +121,7 @@ export class NodeDefineExpr {
   ) {}
 }
 
-export class NodeStmtWhile {
+export class NodeWhile {
   public constructor(public expr: NodeExpr, public scope: NodeScope) {}
 }
 
@@ -130,28 +130,38 @@ export class NodeStmt {
     public value:
       | NodeStmtExit
       | NodeStmtPrint
-      | NodeStmtLet
-      | NodeScope
-      | NodeExpr
-      | NodeStmtIf
-      | NodeStmtAssign
+      | NodeStmtPrintLn
       | NodeStmtConst
       | NodeStmtDefine
-      | NodeStmtPrintLn
-      | NodeStmtWhile
+      | NodeStmtLet
+      | NodeStmtAssign
+      | NodeExpr
   ) {}
 }
 
+export class NodeBlock {
+  public constructor(public value: NodeStmt | NodeScope | NodeControl) {}
+}
+
+export class NodeFor {
+  public constructor(
+    public begin_stmt: NodeStmt,
+    public expr: NodeExpr,
+    public loop_stmt: NodeStmt,
+    public scope: NodeScope
+  ) {}
+}
+
+export class NodeControl {
+  public constructor(public value: NodeIf | NodeWhile | NodeFor) {}
+}
+
 export class NodeScope {
-  public constructor(public stmts: NodeStmt[]) {}
+  public constructor(public blocks: NodeBlock[]) {}
 }
 
 export class NodeProg {
-  public constructor(public stmts: NodeStmt[]) {}
-}
-
-export class NodeStmtIf {
-  public constructor(public _if: NodeIf) {}
+  public constructor(public blocks: NodeBlock[]) {}
 }
 
 export class NodeIf {

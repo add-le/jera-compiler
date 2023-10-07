@@ -1,6 +1,4 @@
-
-let i = 0;
-while(i < 100) { println(i); i++; }
+for
 
 /*  1 - mathématiques
       - entier positif (64bits)
