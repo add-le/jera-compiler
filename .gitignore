@@ -17,6 +17,7 @@ tests/*.jera
 tests/*.s
 tests/*.o
 tests/*.out
+coverage/
 
 # Asm
 test.s

@@ -1,4 +1,3 @@
-import { appendFileSync } from 'node:fs';
 import { EXIT_FAILURE } from './constants';
 import {
   NodeAssign,
@@ -68,36 +67,33 @@ export class Producer {
   private label_count: number = 0;
   private define_count: number = 0;
   private scopes: number[] = [];
-  private filename: string = 'jera.s';
+  private writeStream: NodeJS.WritableStream;
 
   /**
    *
    * @param {NodeProg} root
-   * @param {string} [filename="jera.s"] Name of the assembly file produce.
+   * @param {number} writeStream Write stream where to output the generated assembly.
    */
-  public constructor(root: NodeProg, filename: string = 'jera.s') {
+  public constructor(root: NodeProg, writeStream: NodeJS.WritableStream) {
     this.root = root;
     this.vars = new Map();
     this.defines = new Map();
-    this.filename = filename;
+    this.writeStream = writeStream;
   }
 
   private pop(reg: string): void {
-    appendFileSync(this.filename, `\tpop %${reg}\n`);
+    this.writeStream.write(`\tpop %${reg}\n`);
     this.stack_size--;
   }
 
   private push(reg: string): void {
-    appendFileSync(this.filename, `\tpush %${reg}\n`);
+    this.writeStream.write(`\tpush %${reg}\n`);
     this.stack_size++;
   }
 
   private produce_term(term: NodeTerm): void {
     if (term.value instanceof NodeTermIntLit) {
-      appendFileSync(
-        this.filename,
-        `\tmov $${term.value.int_lit.value}, %rax\n`
-      );
+      this.writeStream.write(`\tmov $${term.value.int_lit.value}, %rax\n`);
       this.push('rax');
     } else if (term.value instanceof NodeTermIdent) {
       const curr_var: Var | undefined = this.vars.get(
@@ -111,8 +107,7 @@ export class Producer {
         process.exit(EXIT_FAILURE);
       }
       if (curr_var != null) {
-        appendFileSync(
-          this.filename,
+        this.writeStream.write(
           `\tmov ${
             (this.stack_size - 1 - curr_var.stack_location) * 8
           }(%rsp), %rax\n`
@@ -120,15 +115,13 @@ export class Producer {
         this.push('rax');
         if (term.value.post != null) {
           if (term.value.post.value instanceof NodeTermPostIncrement) {
-            appendFileSync(
-              this.filename,
+            this.writeStream.write(
               `\tincq ${
                 (this.stack_size - 1 - curr_var.stack_location) * 8
               }(%rsp)\n`
             );
           } else if (term.value.post.value instanceof NodeTermPostDecrement) {
-            appendFileSync(
-              this.filename,
+            this.writeStream.write(
               `\tdecq ${
                 (this.stack_size - 1 - curr_var.stack_location) * 8
               }(%rsp)\n`
@@ -136,10 +129,7 @@ export class Producer {
           }
         }
       } else if (curr_define != null) {
-        appendFileSync(
-          this.filename,
-          `\tmov ${term.value.ident.value}, %rax\n`
-        );
+        this.writeStream.write(`\tmov ${term.value.ident.value}, %rax\n`);
         this.push('rax');
       } else {
         console.error(`Invalid identifier '${term.value.ident.value}'`);
@@ -159,14 +149,12 @@ export class Producer {
           console.error(`Invalid identifier '${ident}'.`);
           process.exit(EXIT_FAILURE);
         }
-        appendFileSync(
-          this.filename,
+        this.writeStream.write(
           `\tincq ${
             (this.stack_size - 1 - curr_var.stack_location) * 8
           }(%rsp)\n`
         );
-        appendFileSync(
-          this.filename,
+        this.writeStream.write(
           `\tmov ${
             (this.stack_size - 1 - curr_var.stack_location) * 8
           }(%rsp), %rax\n`
@@ -188,14 +176,12 @@ export class Producer {
           console.error(`Invalid identifier '${ident}'.`);
           process.exit(EXIT_FAILURE);
         }
-        appendFileSync(
-          this.filename,
+        this.writeStream.write(
           `\tdecq ${
             (this.stack_size - 1 - curr_var.stack_location) * 8
           }(%rsp)\n`
         );
-        appendFileSync(
-          this.filename,
+        this.writeStream.write(
           `\tmov ${
             (this.stack_size - 1 - curr_var.stack_location) * 8
           }(%rsp), %rax\n`
@@ -214,89 +200,89 @@ export class Producer {
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tadd %rax, %rbx\n');
+      this.writeStream.write('\tadd %rax, %rbx\n');
       this.push('rbx');
     } else if (bin_expr.value instanceof NodeBinExprSub) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tsub %rbx, %rax\n');
+      this.writeStream.write('\tsub %rbx, %rax\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprDiv) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tmov $0, %rdx\n');
-      appendFileSync(this.filename, '\tdivq %rbx\n');
+      this.writeStream.write('\tmov $0, %rdx\n');
+      this.writeStream.write('\tdivq %rbx\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprMulti) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tmulq %rbx\n');
+      this.writeStream.write('\tmulq %rbx\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprGreater) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
-      appendFileSync(this.filename, '\tmov $1, %rax\n');
-      appendFileSync(this.filename, '\tmov $0, %rbx\n');
-      appendFileSync(this.filename, '\tcmovbe %rbx, %rax\n');
+      this.writeStream.write('\tcmp %rbx, %rax\n');
+      this.writeStream.write('\tmov $1, %rax\n');
+      this.writeStream.write('\tmov $0, %rbx\n');
+      this.writeStream.write('\tcmovbe %rbx, %rax\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprLesser) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
-      appendFileSync(this.filename, '\tmov $1, %rax\n');
-      appendFileSync(this.filename, '\tmov $0, %rbx\n');
-      appendFileSync(this.filename, '\tcmovae %rbx, %rax\n');
+      this.writeStream.write('\tcmp %rbx, %rax\n');
+      this.writeStream.write('\tmov $1, %rax\n');
+      this.writeStream.write('\tmov $0, %rbx\n');
+      this.writeStream.write('\tcmovae %rbx, %rax\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprGreaterEqual) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
-      appendFileSync(this.filename, '\tmov $1, %rax\n');
-      appendFileSync(this.filename, '\tmov $0, %rbx\n');
-      appendFileSync(this.filename, '\tcmovb %rbx, %rax\n');
+      this.writeStream.write('\tcmp %rbx, %rax\n');
+      this.writeStream.write('\tmov $1, %rax\n');
+      this.writeStream.write('\tmov $0, %rbx\n');
+      this.writeStream.write('\tcmovb %rbx, %rax\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprLesserEqual) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
-      appendFileSync(this.filename, '\tmov $1, %rax\n');
-      appendFileSync(this.filename, '\tmov $0, %rbx\n');
-      appendFileSync(this.filename, '\tcmova %rbx, %rax\n');
+      this.writeStream.write('\tcmp %rbx, %rax\n');
+      this.writeStream.write('\tmov $1, %rax\n');
+      this.writeStream.write('\tmov $0, %rbx\n');
+      this.writeStream.write('\tcmova %rbx, %rax\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprEqual) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
-      appendFileSync(this.filename, '\tmov $0, %rax\n');
-      appendFileSync(this.filename, '\tmov $1, %rbx\n');
-      appendFileSync(this.filename, '\tcmove %rbx, %rax\n');
+      this.writeStream.write('\tcmp %rbx, %rax\n');
+      this.writeStream.write('\tmov $0, %rax\n');
+      this.writeStream.write('\tmov $1, %rbx\n');
+      this.writeStream.write('\tcmove %rbx, %rax\n');
       this.push('rax');
     } else if (bin_expr.value instanceof NodeBinExprNotEqual) {
       this.produce_expr(bin_expr.value.rhs);
       this.produce_expr(bin_expr.value.lhs);
       this.pop('rax');
       this.pop('rbx');
-      appendFileSync(this.filename, '\tcmp %rbx, %rax\n');
-      appendFileSync(this.filename, '\tmov $1, %rax\n');
-      appendFileSync(this.filename, '\tmov $0, %rbx\n');
-      appendFileSync(this.filename, '\tcmove %rbx, %rax\n');
+      this.writeStream.write('\tcmp %rbx, %rax\n');
+      this.writeStream.write('\tmov $1, %rax\n');
+      this.writeStream.write('\tmov $0, %rbx\n');
+      this.writeStream.write('\tcmove %rbx, %rax\n');
       this.push('rax');
     }
   }
@@ -312,9 +298,9 @@ export class Producer {
   private produce_stmt(stmt: NodeStmt): void {
     if (stmt.value instanceof NodeStmtExit) {
       this.produce_expr(stmt.value.expr);
-      appendFileSync(this.filename, '\tmov $60, %rax\n');
+      this.writeStream.write('\tmov $60, %rax\n');
       this.pop('rdi');
-      appendFileSync(this.filename, '\tsyscall\n');
+      this.writeStream.write('\tsyscall\n');
     } else if (stmt.value instanceof NodeStmtLet) {
       if (
         this.vars.has(stmt.value.ident.value ?? '') ||
@@ -381,11 +367,11 @@ export class Producer {
       this.produce_print(stmt.value);
     } else if (stmt.value instanceof NodeStmtPrintLn) {
       this.produce_print(stmt.value);
-      appendFileSync(this.filename, '\tmov $1, %rax\n');
-      appendFileSync(this.filename, '\tmov $1, %rdi\n');
-      appendFileSync(this.filename, '\tlea newline, %rsi\n');
-      appendFileSync(this.filename, '\tmov $2, %rdx\n');
-      appendFileSync(this.filename, '\tsyscall\n');
+      this.writeStream.write('\tmov $1, %rax\n');
+      this.writeStream.write('\tmov $1, %rdi\n');
+      this.writeStream.write('\tlea newline, %rsi\n');
+      this.writeStream.write('\tmov $2, %rdx\n');
+      this.writeStream.write('\tsyscall\n');
     } else if (stmt.value instanceof NodeStmtAssign) {
       this.produce_assign(stmt.value.assign);
     } else if (stmt.value instanceof NodeExpr) {
@@ -414,19 +400,19 @@ export class Producer {
         (this.stack_size - current_var.stack_location - 1) * 8;
 
       if (assign.value instanceof NodeAssignSimple) {
-        appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
+        this.writeStream.write(`\tmov %rax, ${stack_diff}(%rsp)\n`);
       } else if (assign.value instanceof NodeAssignAdd) {
-        appendFileSync(this.filename, `\tadd %rax, ${stack_diff}(%rsp)\n`);
+        this.writeStream.write(`\tadd %rax, ${stack_diff}(%rsp)\n`);
       } else if (assign.value instanceof NodeAssignSub) {
-        appendFileSync(this.filename, `\tsub %rax, ${stack_diff}(%rsp)\n`);
+        this.writeStream.write(`\tsub %rax, ${stack_diff}(%rsp)\n`);
       } else if (assign.value instanceof NodeAssignMulti) {
-        appendFileSync(this.filename, `\tmulq ${stack_diff}(%rsp)\n`);
-        appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
+        this.writeStream.write(`\tmulq ${stack_diff}(%rsp)\n`);
+        this.writeStream.write(`\tmov %rax, ${stack_diff}(%rsp)\n`);
       } else if (assign.value instanceof NodeAssignDiv) {
-        appendFileSync(this.filename, `\txchg %rax, ${stack_diff}(%rsp)\n`);
-        appendFileSync(this.filename, '\tmov $0, %rdx\n');
-        appendFileSync(this.filename, `\tdivq ${stack_diff}(%rsp)\n`);
-        appendFileSync(this.filename, `\tmov %rax, ${stack_diff}(%rsp)\n`);
+        this.writeStream.write(`\txchg %rax, ${stack_diff}(%rsp)\n`);
+        this.writeStream.write('\tmov $0, %rdx\n');
+        this.writeStream.write(`\tdivq ${stack_diff}(%rsp)\n`);
+        this.writeStream.write(`\tmov %rax, ${stack_diff}(%rsp)\n`);
       }
     } else {
       console.error('Unreachable code');
@@ -439,13 +425,12 @@ export class Producer {
       print_args_ident.ident.value ?? ''
     );
     if (curr_var != null) {
-      appendFileSync(
-        this.filename,
+      this.writeStream.write(
         `\tmov ${
           (this.stack_size - 1 - curr_var.stack_location) * 8
         }(%rsp), %rdi\n`
       );
-      appendFileSync(this.filename, '\tcall io.print\n');
+      this.writeStream.write('\tcall io.print\n');
     } else {
       console.error('Unreachable code');
       process.exit(EXIT_FAILURE);
@@ -475,17 +460,13 @@ export class Producer {
           if (define_string.value.includes('\\n')) {
             define_string_length--;
           }
-          appendFileSync(this.filename, '\tmov $1, %rax\n');
-          appendFileSync(this.filename, '\tmov $1, %rdi\n');
-          appendFileSync(
-            this.filename,
+          this.writeStream.write('\tmov $1, %rax\n');
+          this.writeStream.write('\tmov $1, %rdi\n');
+          this.writeStream.write(
             `\tlea ${print.print_args.value.ident.value + '_'}, %rsi\n`
           );
-          appendFileSync(
-            this.filename,
-            `\tmov $${define_string_length + 1}, %rdx\n`
-          );
-          appendFileSync(this.filename, '\tsyscall\n');
+          this.writeStream.write(`\tmov $${define_string_length + 1}, %rdx\n`);
+          this.writeStream.write('\tsyscall\n');
         } else if (define_string.type === 'quad') {
           this.defines.set(print.print_args.value.ident.value + '_s' ?? '', {
             type: 'asciz',
@@ -499,17 +480,15 @@ export class Producer {
             if (define_quad_s.value.includes('\\n')) {
               define_string_length--;
             }
-            appendFileSync(this.filename, '\tmov $1, %rax\n');
-            appendFileSync(this.filename, '\tmov $1, %rdi\n');
-            appendFileSync(
-              this.filename,
+            this.writeStream.write('\tmov $1, %rax\n');
+            this.writeStream.write('\tmov $1, %rdi\n');
+            this.writeStream.write(
               `\tlea ${print.print_args.value.ident.value + '_s'}, %rsi\n`
             );
-            appendFileSync(
-              this.filename,
+            this.writeStream.write(
               `\tmov $${define_string_length + 1}, %rdx\n`
             );
-            appendFileSync(this.filename, '\tsyscall\n');
+            this.writeStream.write('\tsyscall\n');
           }
         } else {
           console.error(
@@ -542,14 +521,11 @@ export class Producer {
         if (int_lit.includes('\\n')) {
           define_string_length--;
         }
-        appendFileSync(this.filename, '\tmov $1, %rax\n');
-        appendFileSync(this.filename, '\tmov $1, %rdi\n');
-        appendFileSync(this.filename, `\tlea ${define_name}, %rsi\n`);
-        appendFileSync(
-          this.filename,
-          `\tmov $${define_string_length + 1}, %rdx\n`
-        );
-        appendFileSync(this.filename, '\tsyscall\n');
+        this.writeStream.write('\tmov $1, %rax\n');
+        this.writeStream.write('\tmov $1, %rdi\n');
+        this.writeStream.write(`\tlea ${define_name}, %rsi\n`);
+        this.writeStream.write(`\tmov $${define_string_length + 1}, %rdx\n`);
+        this.writeStream.write('\tsyscall\n');
       }
     } else if (
       print_args_define_expr.define_expr.value instanceof
@@ -568,14 +544,11 @@ export class Producer {
         if (string_lit.includes('\\n')) {
           define_string_length--;
         }
-        appendFileSync(this.filename, '\tmov $1, %rax\n');
-        appendFileSync(this.filename, '\tmov $1, %rdi\n');
-        appendFileSync(this.filename, `\tlea ${define_name}, %rsi\n`);
-        appendFileSync(
-          this.filename,
-          `\tmov $${define_string_length + 1}, %rdx\n`
-        );
-        appendFileSync(this.filename, '\tsyscall\n');
+        this.writeStream.write('\tmov $1, %rax\n');
+        this.writeStream.write('\tmov $1, %rdi\n');
+        this.writeStream.write(`\tlea ${define_name}, %rsi\n`);
+        this.writeStream.write(`\tmov $${define_string_length + 1}, %rdx\n`);
+        this.writeStream.write('\tsyscall\n');
       }
     }
   }
@@ -593,15 +566,15 @@ export class Producer {
     this.pop('rax');
     const else_label = this.create_label();
     const endif_label = this.create_label();
-    appendFileSync(this.filename, '\ttest %rax, %rax\n');
-    appendFileSync(this.filename, `\tjz ${else_label}\n`);
+    this.writeStream.write('\ttest %rax, %rax\n');
+    this.writeStream.write(`\tjz ${else_label}\n`);
     this.produce_scope(_if.scope);
-    appendFileSync(this.filename, `\tjmp ${endif_label}\n`);
-    appendFileSync(this.filename, `${else_label}:\n`);
+    this.writeStream.write(`\tjmp ${endif_label}\n`);
+    this.writeStream.write(`${else_label}:\n`);
     if (_if._else != null) {
       this.produce_else(_if._else);
     }
-    appendFileSync(this.filename, `${endif_label}:\n`);
+    this.writeStream.write(`${endif_label}:\n`);
   }
 
   private produce_scope(scope: NodeScope): void {
@@ -619,7 +592,7 @@ export class Producer {
   private end_scope(): void {
     const pop_count: number =
       this.vars.size - this.scopes[this.scopes.length - 1];
-    appendFileSync(this.filename, `\tadd $${pop_count * 8}, %rsp\n`);
+    this.writeStream.write(`\tadd $${pop_count * 8}, %rsp\n`);
     this.stack_size -= pop_count;
     const vars = Array.from(this.vars);
     for (let i: number = 0; i < pop_count; i++) {
@@ -638,13 +611,13 @@ export class Producer {
   }
 
   private create_rodata(): void {
-    appendFileSync(this.filename, '\n.section .rodata\n');
-    appendFileSync(this.filename, 'newline:\t.asciz "\\n"\n');
+    this.writeStream.write('\n.section .rodata\n');
+    this.writeStream.write('newline:\t.asciz "\\n"\n');
     for (const [name, define] of this.defines.entries()) {
       if (define.type === 'quad') {
-        appendFileSync(this.filename, `${name}:\t.quad ${define.value}\n`);
+        this.writeStream.write(`${name}:\t.quad ${define.value}\n`);
       } else if (define.type === 'asciz') {
-        appendFileSync(this.filename, `${name}:\t.asciz "${define.value}"\n`);
+        this.writeStream.write(`${name}:\t.asciz "${define.value}"\n`);
       }
     }
   }
@@ -655,14 +628,14 @@ export class Producer {
     } else if (control.value instanceof NodeWhile) {
       const start_label: string = this.create_label();
       const end_label: string = this.create_label();
-      appendFileSync(this.filename, `\t${start_label}:\n`);
+      this.writeStream.write(`\t${start_label}:\n`);
       this.produce_expr(control.value.expr);
       this.pop('rax');
-      appendFileSync(this.filename, '\ttest %rax, %rax\n');
-      appendFileSync(this.filename, `\tjz ${end_label}\n`);
+      this.writeStream.write('\ttest %rax, %rax\n');
+      this.writeStream.write(`\tjz ${end_label}\n`);
       this.produce_scope(control.value.scope);
-      appendFileSync(this.filename, `\tjmp ${start_label}\n`);
-      appendFileSync(this.filename, `\t${end_label}:\n`);
+      this.writeStream.write(`\tjmp ${start_label}\n`);
+      this.writeStream.write(`\t${end_label}:\n`);
     } else if (control.value instanceof NodeFor) {
       console.error('Not implemented');
       process.exit(EXIT_FAILURE);
@@ -680,18 +653,17 @@ export class Producer {
   }
 
   public producer(): void {
-    appendFileSync(
-      this.filename,
-      '.global _start\n\n.section .text\n_start:\n'
-    );
+    this.writeStream.write('.global _start\n\n.section .text\n_start:\n');
 
     for (const block of this.root.blocks) {
       this.produce_block(block);
     }
 
-    appendFileSync(this.filename, '\tmov $60, %rax\n');
-    appendFileSync(this.filename, '\tmov $0, %rdi\n');
-    appendFileSync(this.filename, '\tsyscall\n');
+    this.writeStream.write('\tmov $60, %rax\n');
+    this.writeStream.write('\tmov $0, %rdi\n');
+    this.writeStream.write('\tsyscall\n');
     this.create_rodata();
+
+    this.writeStream.end();
   }
 }

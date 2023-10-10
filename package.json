@@ -17,9 +17,14 @@
   ],
   "author": "add-le",
   "license": "ISC",
+  "dependencies": {
+    "yargs": "17.7.2"
+  },
   "devDependencies": {
     "@types/jest": "29.5.5",
+    "@types/node": "20.8.4",
     "@types/uuid": "9.0.4",
+    "@types/yargs": "17.0.28",
     "@typescript-eslint/eslint-plugin": "6.7.0",
     "@typescript-eslint/parser": "6.7.0",
     "eslint": "8.49.0",
