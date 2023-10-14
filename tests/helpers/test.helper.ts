@@ -21,3 +21,13 @@ export async function executeJeraScript(
     `echo '${source}' | jera | gcc -pipe -nostdlib -nostdinc -no-pie -x assembler -o ./tests/${uuid}.out - ./libs/jera.io.s && ./tests/${uuid}.out`
   );
 }
+
+/**
+ * Remove all residual files from tests.
+ * @param {string[]} files Array with the filenames to remove.
+ */
+export async function removeResidualFiles(files: string[]): Promise<void> {
+  await execAsync(`rm -rf tests/(${files.join('|')}).out`, {
+    shell: '/usr/bin/zsh',
+  });
+}
