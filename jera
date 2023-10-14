@@ -1,1 +1,1 @@
-node /home/laochun/jera-compiler/build/main.js
+node /home/laochun/jera-compiler/build/main.js $@
