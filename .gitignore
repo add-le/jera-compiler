@@ -5,8 +5,6 @@
 node_modules/
 
 # Binaries
-teddy
-jera
 *.o
 *.out
 
@@ -21,3 +19,6 @@ coverage/
 
 # Asm
 test.s
+
+# Dist
+build/
