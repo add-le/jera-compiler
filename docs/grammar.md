@@ -27,7 +27,7 @@
 
 - _[if]_
 - while (_[expr]_) _[scope]_
-- for (_[stmt]_;_[expr]_;_[stmt]_) _[scope]_
+- for (_[stmt]_?; _[expr]_; _[stmt]_?) _[scope]_
 
 **print_args**
 

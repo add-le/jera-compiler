@@ -6,7 +6,7 @@
   "scripts": {
     "build": "npx tsc -p tsconfig.build.json",
     "compile:libs": "(cd libs && for i in *.s; do as $i -o ${i%.s}.o; done)",
-    "compile": "rm -rf test.s && npx ts-node main.ts test.jera",
+    "compile": "rm -rf test.s && npx ts-node src/main.ts test.jera",
     "all": "npm run compile && make ts && ./a.out; echo $?",
     "test": "npx jest"
   },

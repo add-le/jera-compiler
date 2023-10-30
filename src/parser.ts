@@ -28,6 +28,7 @@ import {
   NodeElseIf,
   NodeElseScope,
   NodeExpr,
+  NodeFor,
   NodeIf,
   NodePost,
   NodePrintArgs,
@@ -528,8 +529,22 @@ export class Parser {
       );
       return new NodeControl(new NodeWhile(node_expr, node_scope));
     } else if (this.peek() != null && this.peek()?.type === TokenType.for) {
-      console.error('Not implemented');
-      process.exit(EXIT_FAILURE);
+      this.consume(); // for
+      this.try_consume(TokenType.par_open, "Expected '('");
+      const begin_stmt: NodeStmt | null = this.parse_stmt();
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      const expr = this.try_parse(
+        this.parse_expr.bind(this),
+        'Invalid expression'
+      );
+      this.try_consume(TokenType.semi_colon, "Expected ';'");
+      const loop_stmt: NodeStmt | null = this.parse_stmt();
+      this.try_consume(TokenType.par_close, "Expected ')'");
+      const scope: NodeScope = this.try_parse(
+        this.parse_scope.bind(this),
+        'Invalid scope'
+      );
+      return new NodeControl(new NodeFor(begin_stmt, expr, loop_stmt, scope));
     } else {
       return null;
     }

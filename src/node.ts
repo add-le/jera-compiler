@@ -145,9 +145,9 @@ export class NodeBlock {
 
 export class NodeFor {
   public constructor(
-    public begin_stmt: NodeStmt,
+    public begin_stmt: NodeStmt | null,
     public expr: NodeExpr,
-    public loop_stmt: NodeStmt,
+    public loop_stmt: NodeStmt | null,
     public scope: NodeScope
   ) {}
 }

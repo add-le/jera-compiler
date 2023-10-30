@@ -1,7 +1,7 @@
-let calcul = 0;
-calcul++;
-calcul*=2;
-println(calcul);
+
+for (let i = 0; i < 10; i++) {
+  println(i);
+}
 
 /*  1 - mathématiques
       - entier positif (64bits)
