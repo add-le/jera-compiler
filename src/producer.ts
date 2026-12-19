@@ -1,4 +1,4 @@
-import { EXIT_FAILURE } from './constants';
+import { CompileError } from './errors';
 import {
   NodeAssign,
   NodeAssignAdd,
@@ -20,7 +20,6 @@ import {
   NodeBlock,
   NodeControl,
   NodeDefineExprIntLit,
-  NodeDefineExprStringLit,
   NodeElse,
   NodeElseIf,
   NodeElseScope,
@@ -43,248 +42,198 @@ import {
   NodeTermIdent,
   NodeTermIntLit,
   NodeTermParen,
-  NodeTermPostDecrement,
   NodeTermPostIncrement,
   NodeTermPreDecrement,
   NodeTermPreIncrement,
   NodeWhile,
 } from './node';
+import { Token } from './token';
 
 type Var = {
   stack_location: number;
+  /** `let` variables are mutable, `const` ones are not. */
+  mutable: boolean;
 };
 
 type Define = {
+  type: 'int' | 'string';
   value: string;
-  type: 'asciz' | 'quad';
 };
+
+/** Condition code of `cmov` that sets the result to 0, per comparison. */
+const comparisons = new Map<unknown, string>([
+  [NodeBinExprGreater, 'be'],
+  [NodeBinExprLesser, 'ae'],
+  [NodeBinExprGreaterEqual, 'b'],
+  [NodeBinExprLesserEqual, 'a'],
+  [NodeBinExprEqual, 'ne'],
+  [NodeBinExprNotEqual, 'e'],
+]);
+
+/**
+ * Escape bytes for a GNU as `.ascii` string: printable ASCII stays as it is,
+ * every other byte becomes a three-digit octal escape.
+ */
+function escape_ascii(bytes: Buffer): string {
+  let escaped: string = '';
+  for (const byte of bytes) {
+    const char: string = String.fromCharCode(byte);
+    if (byte >= 0x20 && byte <= 0x7e && char !== '"' && char !== '\\') {
+      escaped += char;
+    } else {
+      escaped += '\\' + byte.toString(8).padStart(3, '0');
+    }
+  }
+  return escaped;
+}
 
 export class Producer {
   private root: NodeProg;
-  private vars: Map<string, Var>;
-  private defines: Map<string, Define>;
+  private text: string[] = [];
+  private vars: Map<string, Var> = new Map();
+  private defines: Map<string, Define> = new Map();
+  /** String literals to put in .rodata, by content, with their label. */
+  private strings: Map<string, string> = new Map();
   private stack_size: number = 0;
   private label_count: number = 0;
-  private define_count: number = 0;
   private scopes: number[] = [];
-  private writeStream: NodeJS.WritableStream;
 
   /**
-   *
-   * @param {NodeProg} root
-   * @param {number} writeStream Write stream where to output the generated assembly.
+   * @param {NodeProg} root Program from the parser.
    */
-  public constructor(root: NodeProg, writeStream: NodeJS.WritableStream) {
+  public constructor(root: NodeProg) {
     this.root = root;
-    this.vars = new Map();
-    this.defines = new Map();
-    this.writeStream = writeStream;
+  }
+
+  private emit(instruction: string): void {
+    this.text.push(`\t${instruction}`);
+  }
+
+  private emit_label(label: string): void {
+    this.text.push(`${label}:`);
   }
 
   private pop(reg: string): void {
-    this.writeStream.write(`\tpop %${reg}\n`);
+    this.emit(`pop %${reg}`);
     this.stack_size--;
   }
 
   private push(reg: string): void {
-    this.writeStream.write(`\tpush %${reg}\n`);
+    this.emit(`push %${reg}`);
     this.stack_size++;
   }
 
+  /** Address of a variable, relative to the current top of the stack. */
+  private var_address(curr_var: Var): string {
+    return `${(this.stack_size - 1 - curr_var.stack_location) * 8}(%rsp)`;
+  }
+
+  private name(ident: Token): string {
+    return ident.value ?? '';
+  }
+
+  /** The variable an identifier names, or a compile error. */
+  private lookup_var(ident: Token, action: 'assign to' | 'modify'): Var {
+    const name: string = this.name(ident);
+    if (this.defines.has(name)) {
+      throw new CompileError(
+        `cannot ${action} '${name}': it is a define`,
+        ident.position,
+      );
+    }
+    const curr_var: Var | undefined = this.vars.get(name);
+    if (curr_var == null) {
+      throw new CompileError(`undeclared identifier '${name}'`, ident.position);
+    }
+    if (!curr_var.mutable) {
+      throw new CompileError(
+        `cannot ${action} '${name}': it is a constant`,
+        ident.position,
+      );
+    }
+    return curr_var;
+  }
+
   private produce_term(term: NodeTerm): void {
-    if (term.value instanceof NodeTermIntLit) {
-      this.writeStream.write(`\tmov $${term.value.int_lit.value}, %rax\n`);
+    const value = term.value;
+    if (value instanceof NodeTermIntLit) {
+      this.emit(`mov $${value.int_lit.value}, %rax`);
       this.push('rax');
-    } else if (term.value instanceof NodeTermIdent) {
-      const curr_var: Var | undefined = this.vars.get(
-        term.value.ident.value ?? ''
-      );
-      const curr_define: Define | undefined = this.defines.get(
-        term.value.ident.value ?? ''
-      );
-      if (curr_define != null && term.value.post != null) {
-        console.error('Define quad or asciz are immutable.');
-        process.exit(EXIT_FAILURE);
-      }
-      if (curr_var != null) {
-        this.writeStream.write(
-          `\tmov ${
-            (this.stack_size - 1 - curr_var.stack_location) * 8
-          }(%rsp), %rax\n`
-        );
+    } else if (value instanceof NodeTermIdent) {
+      const name: string = this.name(value.ident);
+      const curr_define: Define | undefined = this.defines.get(name);
+      if (curr_define != null) {
+        if (value.post != null) {
+          this.lookup_var(value.ident, 'modify');
+        }
+        if (curr_define.type === 'string') {
+          throw new CompileError(
+            `'${name}' is a string define and cannot be used as a number`,
+            value.ident.position,
+          );
+        }
+        this.emit(`mov $${curr_define.value}, %rax`);
         this.push('rax');
-        if (term.value.post != null) {
-          if (term.value.post.value instanceof NodeTermPostIncrement) {
-            this.writeStream.write(
-              `\tincq ${
-                (this.stack_size - 1 - curr_var.stack_location) * 8
-              }(%rsp)\n`
-            );
-          } else if (term.value.post.value instanceof NodeTermPostDecrement) {
-            this.writeStream.write(
-              `\tdecq ${
-                (this.stack_size - 1 - curr_var.stack_location) * 8
-              }(%rsp)\n`
-            );
-          }
-        }
-      } else if (curr_define != null) {
-        this.writeStream.write(`\tmov ${term.value.ident.value}, %rax\n`);
-        this.push('rax');
-      } else {
-        console.error(`Invalid identifier '${term.value.ident.value}'`);
-        process.exit(EXIT_FAILURE);
+        return;
       }
-    } else if (term.value instanceof NodeTermParen) {
-      this.produce_expr(term.value.expr);
-    } else if (term.value instanceof NodeTermPreIncrement) {
-      const ident: string | null = term.value.ident.value;
-      if (ident != null) {
-        if (this.defines.has(ident)) {
-          console.error('Define quad or asciz are immutable.');
-          process.exit(EXIT_FAILURE);
-        }
-        const curr_var: Var | undefined = this.vars.get(ident);
-        if (curr_var == null) {
-          console.error(`Invalid identifier '${ident}'.`);
-          process.exit(EXIT_FAILURE);
-        }
-        this.writeStream.write(
-          `\tincq ${
-            (this.stack_size - 1 - curr_var.stack_location) * 8
-          }(%rsp)\n`
+
+      const curr_var: Var | undefined = this.vars.get(name);
+      if (curr_var == null) {
+        throw new CompileError(
+          `undeclared identifier '${name}'`,
+          value.ident.position,
         );
-        this.writeStream.write(
-          `\tmov ${
-            (this.stack_size - 1 - curr_var.stack_location) * 8
-          }(%rsp), %rax\n`
-        );
-        this.push('rax');
-      } else {
-        console.error('Unreachable code.');
-        process.exit(EXIT_FAILURE);
       }
-    } else if (term.value instanceof NodeTermPreDecrement) {
-      const ident: string | null = term.value.ident.value;
-      if (ident != null) {
-        if (this.defines.has(ident)) {
-          console.error('Define quad or asciz are immutable.');
-          process.exit(EXIT_FAILURE);
-        }
-        const curr_var: Var | undefined = this.vars.get(ident);
-        if (curr_var == null) {
-          console.error(`Invalid identifier '${ident}'.`);
-          process.exit(EXIT_FAILURE);
-        }
-        this.writeStream.write(
-          `\tdecq ${
-            (this.stack_size - 1 - curr_var.stack_location) * 8
-          }(%rsp)\n`
-        );
-        this.writeStream.write(
-          `\tmov ${
-            (this.stack_size - 1 - curr_var.stack_location) * 8
-          }(%rsp), %rax\n`
-        );
-        this.push('rax');
-      } else {
-        console.error('Unreachable code.');
-        process.exit(EXIT_FAILURE);
+      if (value.post != null) {
+        this.lookup_var(value.ident, 'modify');
       }
+      this.emit(`mov ${this.var_address(curr_var)}, %rax`);
+      this.push('rax');
+      if (value.post != null) {
+        const op: string =
+          value.post.value instanceof NodeTermPostIncrement ? 'incq' : 'decq';
+        this.emit(`${op} ${this.var_address(curr_var)}`);
+      }
+    } else if (value instanceof NodeTermParen) {
+      this.produce_expr(value.expr);
+    } else if (
+      value instanceof NodeTermPreIncrement ||
+      value instanceof NodeTermPreDecrement
+    ) {
+      const curr_var: Var = this.lookup_var(value.ident, 'modify');
+      const op: string =
+        value instanceof NodeTermPreIncrement ? 'incq' : 'decq';
+      this.emit(`${op} ${this.var_address(curr_var)}`);
+      this.emit(`mov ${this.var_address(curr_var)}, %rax`);
+      this.push('rax');
     }
   }
 
   private produce_bin_expr(bin_expr: NodeBinExpr): void {
-    if (bin_expr.value instanceof NodeBinExprAdd) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tadd %rax, %rbx\n');
-      this.push('rbx');
-    } else if (bin_expr.value instanceof NodeBinExprSub) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tsub %rbx, %rax\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprDiv) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tmov $0, %rdx\n');
-      this.writeStream.write('\tdivq %rbx\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprMulti) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tmulq %rbx\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprGreater) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tcmp %rbx, %rax\n');
-      this.writeStream.write('\tmov $1, %rax\n');
-      this.writeStream.write('\tmov $0, %rbx\n');
-      this.writeStream.write('\tcmovbe %rbx, %rax\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprLesser) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tcmp %rbx, %rax\n');
-      this.writeStream.write('\tmov $1, %rax\n');
-      this.writeStream.write('\tmov $0, %rbx\n');
-      this.writeStream.write('\tcmovae %rbx, %rax\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprGreaterEqual) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tcmp %rbx, %rax\n');
-      this.writeStream.write('\tmov $1, %rax\n');
-      this.writeStream.write('\tmov $0, %rbx\n');
-      this.writeStream.write('\tcmovb %rbx, %rax\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprLesserEqual) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tcmp %rbx, %rax\n');
-      this.writeStream.write('\tmov $1, %rax\n');
-      this.writeStream.write('\tmov $0, %rbx\n');
-      this.writeStream.write('\tcmova %rbx, %rax\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprEqual) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tcmp %rbx, %rax\n');
-      this.writeStream.write('\tmov $0, %rax\n');
-      this.writeStream.write('\tmov $1, %rbx\n');
-      this.writeStream.write('\tcmove %rbx, %rax\n');
-      this.push('rax');
-    } else if (bin_expr.value instanceof NodeBinExprNotEqual) {
-      this.produce_expr(bin_expr.value.rhs);
-      this.produce_expr(bin_expr.value.lhs);
-      this.pop('rax');
-      this.pop('rbx');
-      this.writeStream.write('\tcmp %rbx, %rax\n');
-      this.writeStream.write('\tmov $1, %rax\n');
-      this.writeStream.write('\tmov $0, %rbx\n');
-      this.writeStream.write('\tcmove %rbx, %rax\n');
-      this.push('rax');
+    const value = bin_expr.value;
+    this.produce_expr(value.rhs);
+    this.produce_expr(value.lhs);
+    this.pop('rax'); // lhs
+    this.pop('rbx'); // rhs
+
+    if (value instanceof NodeBinExprAdd) {
+      this.emit('add %rbx, %rax');
+    } else if (value instanceof NodeBinExprSub) {
+      this.emit('sub %rbx, %rax');
+    } else if (value instanceof NodeBinExprMulti) {
+      this.emit('mulq %rbx');
+    } else if (value instanceof NodeBinExprDiv) {
+      this.emit('mov $0, %rdx');
+      this.emit('divq %rbx');
+    } else {
+      // Comparisons are unsigned and give 1 or 0.
+      const condition: string | undefined = comparisons.get(value.constructor);
+      this.emit('cmp %rbx, %rax');
+      this.emit('mov $1, %rax');
+      this.emit('mov $0, %rbx');
+      this.emit(`cmov${condition} %rbx, %rax`);
     }
+    this.push('rax');
   }
 
   private produce_expr(expr: NodeExpr): void {
@@ -295,261 +244,135 @@ export class Producer {
     }
   }
 
-  private produce_stmt(stmt: NodeStmt): void {
-    if (stmt.value instanceof NodeStmtExit) {
-      this.produce_expr(stmt.value.expr);
-      this.writeStream.write('\tmov $60, %rax\n');
-      this.pop('rdi');
-      this.writeStream.write('\tsyscall\n');
-    } else if (stmt.value instanceof NodeStmtLet) {
-      if (
-        this.vars.has(stmt.value.ident.value ?? '') ||
-        this.defines.has(stmt.value.ident.value + '_' ?? '')
-      ) {
-        console.error(
-          `Identifier already declared '${stmt.value.ident.value}'`
-        );
-        process.exit(EXIT_FAILURE);
-      }
-      const var_ident: Var = {
-        stack_location: this.stack_size,
-      };
-      if (stmt.value.ident.value != null) {
-        this.vars.set(stmt.value.ident.value, var_ident);
-        this.produce_expr(stmt.value.expr);
-      } else {
-        console.error('Unreachable code');
-        process.exit(EXIT_FAILURE);
-      }
-    } else if (stmt.value instanceof NodeStmtConst) {
-      console.error('Not implemented');
-      process.exit(EXIT_FAILURE);
-    } else if (stmt.value instanceof NodeStmtDefine) {
-      if (
-        this.vars.has(stmt.value.ident.value ?? '') ||
-        this.defines.has(stmt.value.ident.value + '_' ?? '')
-      ) {
-        console.error(
-          `Identifier already declared '${stmt.value.ident.value}'`
-        );
-        process.exit(EXIT_FAILURE);
-      }
+  private declare(ident: Token): string {
+    const name: string = this.name(ident);
+    if (this.vars.has(name) || this.defines.has(name)) {
+      throw new CompileError(`'${name}' is already declared`, ident.position);
+    }
+    return name;
+  }
 
-      if (stmt.value.ident.value != null) {
-        if (stmt.value.define_expr.value instanceof NodeDefineExprIntLit) {
-          if (stmt.value.define_expr.value.int_lit.value != null) {
-            this.defines.set(stmt.value.ident.value + '_', {
-              value: stmt.value.define_expr.value.int_lit.value,
-              type: 'quad',
-            });
-          } else {
-            console.error('Unreachable code');
-            process.exit(EXIT_FAILURE);
-          }
-        } else if (
-          stmt.value.define_expr.value instanceof NodeDefineExprStringLit
-        ) {
-          if (stmt.value.define_expr.value.string_lit.value != null) {
-            this.defines.set(stmt.value.ident.value + '_', {
-              value: stmt.value.define_expr.value.string_lit.value,
-              type: 'asciz',
-            });
-          } else {
-            console.error('Unreachable code');
-            process.exit(EXIT_FAILURE);
-          }
-        }
+  private produce_stmt(stmt: NodeStmt): void {
+    const value = stmt.value;
+    if (value instanceof NodeStmtExit) {
+      this.produce_expr(value.expr);
+      this.emit('mov $60, %rax');
+      this.pop('rdi');
+      this.emit('syscall');
+    } else if (value instanceof NodeStmtLet || value instanceof NodeStmtConst) {
+      const name: string = this.declare(value.ident);
+      // The value is computed before the name exists: `let x = x;` is an error.
+      this.produce_expr(value.expr);
+      this.vars.set(name, {
+        stack_location: this.stack_size - 1,
+        mutable: value instanceof NodeStmtLet,
+      });
+    } else if (value instanceof NodeStmtDefine) {
+      const name: string = this.declare(value.ident);
+      const define_expr = value.define_expr.value;
+      if (define_expr instanceof NodeDefineExprIntLit) {
+        this.defines.set(name, {
+          type: 'int',
+          value: define_expr.int_lit.value ?? '',
+        });
       } else {
-        console.error('Unreachable code');
-        process.exit(EXIT_FAILURE);
+        this.defines.set(name, {
+          type: 'string',
+          value: define_expr.string_lit.value ?? '',
+        });
       }
-    } else if (stmt.value instanceof NodeStmtPrint) {
-      this.produce_print(stmt.value);
-    } else if (stmt.value instanceof NodeStmtPrintLn) {
-      this.produce_print(stmt.value);
-      this.writeStream.write('\tmov $1, %rax\n');
-      this.writeStream.write('\tmov $1, %rdi\n');
-      this.writeStream.write('\tlea newline, %rsi\n');
-      this.writeStream.write('\tmov $2, %rdx\n');
-      this.writeStream.write('\tsyscall\n');
-    } else if (stmt.value instanceof NodeStmtAssign) {
-      this.produce_assign(stmt.value.assign);
-    } else if (stmt.value instanceof NodeExpr) {
-      this.produce_expr(stmt.value);
+    } else if (value instanceof NodeStmtPrint) {
+      this.produce_print(value, '');
+    } else if (value instanceof NodeStmtPrintLn) {
+      this.produce_print(value, '\n');
+    } else if (value instanceof NodeStmtAssign) {
+      this.produce_assign(value.assign);
+    } else if (value instanceof NodeExpr) {
+      this.produce_expr(value);
       this.pop('rax');
     }
   }
 
   private produce_assign(assign: NodeAssign): void {
-    const ident: string | null = assign.value.ident.value;
-    if (ident != null) {
-      if (this.defines.has(ident + '_')) {
-        console.error(`Define identifier could not be reassign '${ident}'`);
-        process.exit(EXIT_FAILURE);
-      }
-      const current_var: Var | undefined = this.vars.get(ident);
-      if (current_var == null) {
-        console.error(`Identifier not declared '${ident}'`);
-        process.exit(EXIT_FAILURE);
-      }
+    const value = assign.value;
+    const current_var: Var = this.lookup_var(value.ident, 'assign to');
 
-      this.produce_expr(assign.value.expr);
-      this.pop('rax');
+    this.produce_expr(value.expr);
+    this.pop('rax');
+    const address: string = this.var_address(current_var);
 
-      const stack_diff: number =
-        (this.stack_size - current_var.stack_location - 1) * 8;
-
-      if (assign.value instanceof NodeAssignSimple) {
-        this.writeStream.write(`\tmov %rax, ${stack_diff}(%rsp)\n`);
-      } else if (assign.value instanceof NodeAssignAdd) {
-        this.writeStream.write(`\tadd %rax, ${stack_diff}(%rsp)\n`);
-      } else if (assign.value instanceof NodeAssignSub) {
-        this.writeStream.write(`\tsub %rax, ${stack_diff}(%rsp)\n`);
-      } else if (assign.value instanceof NodeAssignMulti) {
-        this.writeStream.write(`\tmulq ${stack_diff}(%rsp)\n`);
-        this.writeStream.write(`\tmov %rax, ${stack_diff}(%rsp)\n`);
-      } else if (assign.value instanceof NodeAssignDiv) {
-        this.writeStream.write(`\txchg %rax, ${stack_diff}(%rsp)\n`);
-        this.writeStream.write('\tmov $0, %rdx\n');
-        this.writeStream.write(`\tdivq ${stack_diff}(%rsp)\n`);
-        this.writeStream.write(`\tmov %rax, ${stack_diff}(%rsp)\n`);
-      }
-    } else {
-      console.error('Unreachable code');
-      process.exit(EXIT_FAILURE);
+    if (value instanceof NodeAssignSimple) {
+      this.emit(`mov %rax, ${address}`);
+    } else if (value instanceof NodeAssignAdd) {
+      this.emit(`add %rax, ${address}`);
+    } else if (value instanceof NodeAssignSub) {
+      this.emit(`sub %rax, ${address}`);
+    } else if (value instanceof NodeAssignMulti) {
+      this.emit(`mulq ${address}`);
+      this.emit(`mov %rax, ${address}`);
+    } else if (value instanceof NodeAssignDiv) {
+      this.emit(`xchg %rax, ${address}`);
+      this.emit('mov $0, %rdx');
+      this.emit(`divq ${address}`);
+      this.emit(`mov %rax, ${address}`);
     }
   }
 
-  private produce_print_args_ident(print_args_ident: NodePrintArgsIdent): void {
-    const curr_var: Var | undefined = this.vars.get(
-      print_args_ident.ident.value ?? ''
-    );
-    if (curr_var != null) {
-      this.writeStream.write(
-        `\tmov ${
-          (this.stack_size - 1 - curr_var.stack_location) * 8
-        }(%rsp), %rdi\n`
-      );
-      this.writeStream.write('\tcall io.print\n');
-    } else {
-      console.error('Unreachable code');
-      process.exit(EXIT_FAILURE);
+  /** Label of a string literal in .rodata; the same text shares one label. */
+  private string_label(text: string): string {
+    let label: string | undefined = this.strings.get(text);
+    if (label == null) {
+      label = `str${this.strings.size}`;
+      this.strings.set(text, label);
     }
+    return label;
   }
 
-  private produce_print(print: NodeStmtPrint): void {
-    if (print.print_args.value instanceof NodePrintArgsIdent) {
-      if (this.vars.has(print.print_args.value.ident.value ?? '')) {
-        this.produce_print_args_ident(print.print_args.value);
+  /** Write the exact UTF-8 bytes of a text to stdout. */
+  private produce_write(text: string): void {
+    if (text.length === 0) {
+      return;
+    }
+    const label: string = this.string_label(text);
+    this.emit('mov $1, %rax');
+    this.emit('mov $1, %rdi');
+    this.emit(`lea ${label}(%rip), %rsi`);
+    this.emit(`mov $${label}_len, %rdx`);
+    this.emit('syscall');
+  }
+
+  private produce_print(
+    print: NodeStmtPrint | NodeStmtPrintLn,
+    end: string,
+  ): void {
+    const args = print.print_args.value;
+    if (args instanceof NodePrintArgsDefineExpr) {
+      const define_expr = args.define_expr.value;
+      const text: string =
+        define_expr instanceof NodeDefineExprIntLit
+          ? (define_expr.int_lit.value ?? '')
+          : (define_expr.string_lit.value ?? '');
+      this.produce_write(text + end);
+      return;
+    }
+
+    if (args instanceof NodePrintArgsIdent) {
+      const name: string = this.name(args.ident);
+      const curr_define: Define | undefined = this.defines.get(name);
+      if (curr_define != null) {
+        this.produce_write(curr_define.value + end);
         return;
       }
-
-      if (!this.defines.has(print.print_args.value.ident.value + '_' ?? '')) {
-        console.error(
-          `Identifier not declared '${print.print_args.value.ident.value}'`
+      const curr_var: Var | undefined = this.vars.get(name);
+      if (curr_var == null) {
+        throw new CompileError(
+          `undeclared identifier '${name}'`,
+          args.ident.position,
         );
-        process.exit(EXIT_FAILURE);
       }
-
-      const define_string: Define | undefined = this.defines.get(
-        print.print_args.value.ident.value + '_' ?? ''
-      );
-      if (define_string != null) {
-        if (define_string.type === 'asciz') {
-          let define_string_length: number = define_string.value.length;
-          if (define_string.value.includes('\\n')) {
-            define_string_length--;
-          }
-          this.writeStream.write('\tmov $1, %rax\n');
-          this.writeStream.write('\tmov $1, %rdi\n');
-          this.writeStream.write(
-            `\tlea ${print.print_args.value.ident.value + '_'}, %rsi\n`
-          );
-          this.writeStream.write(`\tmov $${define_string_length + 1}, %rdx\n`);
-          this.writeStream.write('\tsyscall\n');
-        } else if (define_string.type === 'quad') {
-          this.defines.set(print.print_args.value.ident.value + '_s' ?? '', {
-            type: 'asciz',
-            value: define_string.value,
-          });
-          const define_quad_s: Define | undefined = this.defines.get(
-            print.print_args.value.ident.value + '_s' ?? ''
-          );
-          if (define_quad_s != null) {
-            let define_string_length: number = define_quad_s.value.length;
-            if (define_quad_s.value.includes('\\n')) {
-              define_string_length--;
-            }
-            this.writeStream.write('\tmov $1, %rax\n');
-            this.writeStream.write('\tmov $1, %rdi\n');
-            this.writeStream.write(
-              `\tlea ${print.print_args.value.ident.value + '_s'}, %rsi\n`
-            );
-            this.writeStream.write(
-              `\tmov $${define_string_length + 1}, %rdx\n`
-            );
-            this.writeStream.write('\tsyscall\n');
-          }
-        } else {
-          console.error(
-            'Identifier should be declared as define string or define quad'
-          );
-          process.exit(EXIT_FAILURE);
-        }
-      }
-    } else if (print.print_args.value instanceof NodePrintArgsDefineExpr) {
-      this.produce_print_args_define_expr(print.print_args.value);
-    }
-  }
-
-  private produce_print_args_define_expr(
-    print_args_define_expr: NodePrintArgsDefineExpr
-  ): void {
-    if (
-      print_args_define_expr.define_expr.value instanceof NodeDefineExprIntLit
-    ) {
-      const int_lit: string | null =
-        print_args_define_expr.define_expr.value.int_lit.value;
-
-      if (int_lit != null) {
-        const define_name: string = this.create_define();
-        this.defines.set(define_name, {
-          type: 'asciz',
-          value: int_lit,
-        });
-        let define_string_length: number = int_lit.length;
-        if (int_lit.includes('\\n')) {
-          define_string_length--;
-        }
-        this.writeStream.write('\tmov $1, %rax\n');
-        this.writeStream.write('\tmov $1, %rdi\n');
-        this.writeStream.write(`\tlea ${define_name}, %rsi\n`);
-        this.writeStream.write(`\tmov $${define_string_length + 1}, %rdx\n`);
-        this.writeStream.write('\tsyscall\n');
-      }
-    } else if (
-      print_args_define_expr.define_expr.value instanceof
-      NodeDefineExprStringLit
-    ) {
-      const string_lit: string | null =
-        print_args_define_expr.define_expr.value.string_lit.value;
-
-      if (string_lit != null) {
-        const define_name: string = this.create_define();
-        this.defines.set(define_name, {
-          type: 'asciz',
-          value: string_lit,
-        });
-        let define_string_length: number = string_lit.length;
-        if (string_lit.includes('\\n')) {
-          define_string_length--;
-        }
-        this.writeStream.write('\tmov $1, %rax\n');
-        this.writeStream.write('\tmov $1, %rdi\n');
-        this.writeStream.write(`\tlea ${define_name}, %rsi\n`);
-        this.writeStream.write(`\tmov $${define_string_length + 1}, %rdx\n`);
-        this.writeStream.write('\tsyscall\n');
-      }
+      this.emit(`mov ${this.var_address(curr_var)}, %rdi`);
+      this.emit('call io.print');
+      this.produce_write(end);
     }
   }
 
@@ -564,17 +387,17 @@ export class Producer {
   private produce_if(_if: NodeIf): void {
     this.produce_expr(_if.expr);
     this.pop('rax');
-    const else_label = this.create_label();
-    const endif_label = this.create_label();
-    this.writeStream.write('\ttest %rax, %rax\n');
-    this.writeStream.write(`\tjz ${else_label}\n`);
+    const else_label: string = this.create_label();
+    const endif_label: string = this.create_label();
+    this.emit('test %rax, %rax');
+    this.emit(`jz ${else_label}`);
     this.produce_scope(_if.scope);
-    this.writeStream.write(`\tjmp ${endif_label}\n`);
-    this.writeStream.write(`${else_label}:\n`);
+    this.emit(`jmp ${endif_label}`);
+    this.emit_label(else_label);
     if (_if._else != null) {
       this.produce_else(_if._else);
     }
-    this.writeStream.write(`${endif_label}:\n`);
+    this.emit_label(endif_label);
   }
 
   private produce_scope(scope: NodeScope): void {
@@ -591,54 +414,56 @@ export class Producer {
 
   private end_scope(): void {
     const pop_count: number =
-      this.vars.size - this.scopes[this.scopes.length - 1];
-    this.writeStream.write(`\tadd $${pop_count * 8}, %rsp\n`);
-    this.stack_size -= pop_count;
-    const vars = Array.from(this.vars);
-    for (let i: number = 0; i < pop_count; i++) {
-      vars.pop();
+      this.vars.size - (this.scopes.pop() ?? this.vars.size);
+    if (pop_count > 0) {
+      this.emit(`add $${pop_count * 8}, %rsp`);
     }
-    this.vars = new Map(vars);
-    this.scopes.pop();
-  }
-
-  private create_define(): string {
-    return `define${this.define_count++}`;
+    this.stack_size -= pop_count;
+    // Variables are kept in declaration order: the last ones are the scope's.
+    this.vars = new Map(
+      Array.from(this.vars).slice(0, this.vars.size - pop_count),
+    );
   }
 
   private create_label(): string {
-    return `label${this.label_count++}`;
-  }
-
-  private create_rodata(): void {
-    this.writeStream.write('\n.section .rodata\n');
-    this.writeStream.write('newline:\t.asciz "\\n"\n');
-    for (const [name, define] of this.defines.entries()) {
-      if (define.type === 'quad') {
-        this.writeStream.write(`${name}:\t.quad ${define.value}\n`);
-      } else if (define.type === 'asciz') {
-        this.writeStream.write(`${name}:\t.asciz "${define.value}"\n`);
-      }
-    }
+    return `.L${this.label_count++}`;
   }
 
   private produce_control(control: NodeControl): void {
-    if (control.value instanceof NodeIf) {
-      this.produce_if(control.value);
-    } else if (control.value instanceof NodeWhile) {
+    const value = control.value;
+    if (value instanceof NodeIf) {
+      this.produce_if(value);
+    } else if (value instanceof NodeWhile) {
       const start_label: string = this.create_label();
       const end_label: string = this.create_label();
-      this.writeStream.write(`\t${start_label}:\n`);
-      this.produce_expr(control.value.expr);
+      this.emit_label(start_label);
+      this.produce_expr(value.expr);
       this.pop('rax');
-      this.writeStream.write('\ttest %rax, %rax\n');
-      this.writeStream.write(`\tjz ${end_label}\n`);
-      this.produce_scope(control.value.scope);
-      this.writeStream.write(`\tjmp ${start_label}\n`);
-      this.writeStream.write(`\t${end_label}:\n`);
-    } else if (control.value instanceof NodeFor) {
-      console.error('Not implemented');
-      process.exit(EXIT_FAILURE);
+      this.emit('test %rax, %rax');
+      this.emit(`jz ${end_label}`);
+      this.produce_scope(value.scope);
+      this.emit(`jmp ${start_label}`);
+      this.emit_label(end_label);
+    } else if (value instanceof NodeFor) {
+      // The variables of the init statement live in a scope around the loop.
+      this.begin_scope();
+      if (value.begin_stmt != null) {
+        this.produce_stmt(value.begin_stmt);
+      }
+      const start_label: string = this.create_label();
+      const end_label: string = this.create_label();
+      this.emit_label(start_label);
+      this.produce_expr(value.expr);
+      this.pop('rax');
+      this.emit('test %rax, %rax');
+      this.emit(`jz ${end_label}`);
+      this.produce_scope(value.scope);
+      if (value.loop_stmt != null) {
+        this.produce_stmt(value.loop_stmt);
+      }
+      this.emit(`jmp ${start_label}`);
+      this.emit_label(end_label);
+      this.end_scope();
     }
   }
 
@@ -652,18 +477,40 @@ export class Producer {
     }
   }
 
-  public producer(): void {
-    this.writeStream.write('.global _start\n\n.section .text\n_start:\n');
+  private rodata(): string[] {
+    if (this.strings.size === 0) {
+      return [];
+    }
+    const lines: string[] = ['', '.section .rodata'];
+    for (const [text, label] of this.strings) {
+      lines.push(
+        `${label}:\t.ascii "${escape_ascii(Buffer.from(text, 'utf8'))}"`,
+      );
+      lines.push(`\t${label}_len = . - ${label}`);
+    }
+    return lines;
+  }
 
+  /** Generate the whole assembly program. */
+  public producer(): string {
     for (const block of this.root.blocks) {
       this.produce_block(block);
     }
 
-    this.writeStream.write('\tmov $60, %rax\n');
-    this.writeStream.write('\tmov $0, %rdi\n');
-    this.writeStream.write('\tsyscall\n');
-    this.create_rodata();
+    this.emit('mov $60, %rax');
+    this.emit('mov $0, %rdi');
+    this.emit('syscall');
 
-    this.writeStream.end();
+    return [
+      '.global _start',
+      '',
+      '.section .text',
+      '_start:',
+      ...this.text,
+      ...this.rodata(),
+      '',
+      '.section .note.GNU-stack,"",@progbits',
+      '',
+    ].join('\n');
   }
 }

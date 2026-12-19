@@ -1,15 +1,16 @@
 import type { Config } from 'jest';
 
-const jestConfig: Config = {
+const config: Config = {
   testEnvironment: 'node',
-  maxWorkers: '50%',
-  maxConcurrency: 1000,
-  testTimeout: 80000,
-  coverageReporters: ['html'],
-  collectCoverageFrom: ['*.ts'],
+  testMatch: ['<rootDir>/tests/**/*.test.ts'],
+  globalSetup: '<rootDir>/tests/helpers/global-setup.ts',
+  // Assembling, linking and running each program can be slow under emulation.
+  testTimeout: 30000,
+  collectCoverageFrom: ['src/**/*.ts'],
+  coverageReporters: ['html', 'text-summary'],
   transform: {
-    '^.+\\.tsx?$': '@swc/jest',
+    '^.+\\.ts$': '@swc/jest',
   },
 };
 
-export default jestConfig;
+export default config;

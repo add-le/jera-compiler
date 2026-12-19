@@ -1,78 +1,64 @@
-import { afterAll, describe, expect, test } from '@jest/globals';
-import { v4 as uuidv4 } from 'uuid';
-import { executeJeraScript, removeResidualFiles } from '../helpers/test.helper';
+import { describe } from '@jest/globals';
+import { program } from '../helpers/test.helper';
 
 describe('print statement', () => {
-  const output_files: string[] = [];
-
-  afterAll(async () => {
-    await removeResidualFiles(output_files);
+  program(
+    'define string: writes Hello, World! and no NUL byte',
+    'define hello = "Hello, World!";\nprint(hello);',
+    {
+      stdout: 'Hello, World!',
+      asm: ['.ascii "Hello, World!"', 'str0_len = . - str0'],
+    },
+  );
+  program('define int: writes 999', 'define nu = 999;\nprint(nu);', {
+    stdout: '999',
   });
-
-  test.concurrent('should return Hello, World!', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'define hello = "Hello, World!";\nprint(hello);';
-
-    try {
-      const { stdout } = await executeJeraScript(source, uuid);
-      expect(stdout).toStrictEqual('Hello, World!\0');
-    } catch (error) {
-      expect(true).toBe(false);
-    }
+  program('string literal: writes Hi there !!', 'print("Hi there !!");', {
+    stdout: 'Hi there !!',
   });
-
-  test.concurrent('should return 999', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'define nu = 999;\nprint(nu);';
-
-    try {
-      const { stdout } = await executeJeraScript(source, uuid);
-      expect(stdout).toStrictEqual('999\0');
-    } catch (error) {
-      expect(true).toBe(false);
-    }
+  program('int literal: writes 666', 'print(666);', { stdout: '666' });
+  program(
+    'escaped newlines: writes the 4 bytes of "a\\nb\\n"',
+    'print("a\\nb\\n");',
+    { stdout: 'a\nb\n', asm: ['.ascii "a\\012b\\012"'] },
+  );
+  program('UTF-8: writes the 4 bytes of "éé"', 'print("éé");', {
+    stdout: 'éé',
+    asm: ['.ascii "\\303\\251\\303\\251"'],
   });
-
-  test.concurrent('should return Hi there !!', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'print("Hi there !!");';
-
-    try {
-      const { stdout } = await executeJeraScript(source, uuid);
-      expect(stdout).toStrictEqual('Hi there !!\0');
-    } catch (error) {
-      expect(true).toBe(false);
-    }
+  program('a digit after an escaped byte stays a digit', 'print("é1\\t2");', {
+    stdout: 'é1\t2',
   });
-
-  test.concurrent('should return 666', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'print(666);';
-
-    try {
-      const { stdout } = await executeJeraScript(source, uuid);
-      expect(stdout).toStrictEqual('666\0');
-    } catch (error) {
-      expect(true).toBe(false);
-    }
+  program('escapes: quote, backslash, tab', 'print("say \\"hi\\"\\t\\\\o/");', {
+    stdout: 'say "hi"\t\\o/',
   });
+  program('empty string: writes nothing', 'print("");', { stdout: '' });
+  program('a URL is not a comment', 'print("http://x");', {
+    stdout: 'http://x',
+  });
+});
 
-  test.concurrent('should return 230', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string =
-      'let calcul = 0;\ncalcul++;\ncalcul*=2;\ncalcul+=228;\nprint(calcul);';
-
-    try {
-      const { stdout } = await executeJeraScript(source, uuid);
-      // Remove remaining NULL terminator because io.print return 8bytes value
-      expect(stdout.replaceAll('\0', '')).toStrictEqual('230');
-    } catch (error) {
-      expect(true).toBe(false);
-    }
+describe('print of a variable (io.print)', () => {
+  program(
+    'writes 230, one byte per digit',
+    'let calcul = 0;\ncalcul++;\ncalcul*=2;\ncalcul+=228;\nprint(calcul);',
+    { stdout: '230', asm: ['call io.print'] },
+  );
+  program('writes 0', 'let zero = 0;\nprint(zero);', { stdout: '0' });
+  program('writes 10', 'let ten = 10;\nprint(ten);', { stdout: '10' });
+  program(
+    'writes the largest 64-bit value',
+    'let max = 18446744073709551615;\nprint(max);',
+    { stdout: '18446744073709551615' },
+  );
+  program(
+    'writes a value above 2^32',
+    'let big = 4294967296 * 3;\nprint(big);',
+    {
+      stdout: '12884901888',
+    },
+  );
+  program('writes a const', 'const answer = 42;\nprint(answer);', {
+    stdout: '42',
   });
 });

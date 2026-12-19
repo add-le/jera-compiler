@@ -1,43 +1,10 @@
-import { afterAll, describe, expect, test } from '@jest/globals';
-import { v4 as uuidv4 } from 'uuid';
-import { executeJeraScript, removeResidualFiles } from '../helpers/test.helper';
-
-interface ErrorCode extends Error {
-  code: number;
-}
+import { describe } from '@jest/globals';
+import { program } from '../helpers/test.helper';
 
 describe('exit statement', () => {
-  const output_files: string[] = [];
-
-  afterAll(async () => {
-    await removeResidualFiles(output_files);
+  program('int_lit: exits with 111', 'exit(111);', { code: 111 });
+  program('ident: exits with 66', 'let my_var = 66;\nexit(my_var);', {
+    code: 66,
   });
-
-  test.concurrent('int_lit: should return 111', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'exit(111);';
-
-    try {
-      await executeJeraScript(source, uuid);
-      expect(true).toBe(false);
-    } catch (error) {
-      const err = <ErrorCode>error;
-      expect(err.code).toStrictEqual(111);
-    }
-  });
-
-  test.concurrent('ident: should return 66', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'let my_var = 66;\nexit(my_var);';
-
-    try {
-      await executeJeraScript(source, uuid);
-      expect(true).toBe(false);
-    } catch (error) {
-      const err = <ErrorCode>error;
-      expect(err.code).toStrictEqual(66);
-    }
-  });
+  program('no exit: exits with 0', 'let a = 1;', { code: 0 });
 });

@@ -9,15 +9,9 @@ node_modules/
 *.out
 
 # Tests
-jest.jera
-jest.s
-tests/*.jera
-tests/*.s
-tests/*.o
-tests/*.out
 coverage/
 
-# Asm
+# Assembly of the sample (npm run example)
 test.s
 
 # Dist

@@ -1,3 +1,5 @@
+import { Position } from './errors';
+
 export enum TokenType {
   exit,
   int_lit,
@@ -20,19 +22,19 @@ export enum TokenType {
   lesser,
   greater_equal,
   lesser_equal,
-  newline,
   equality,
   neq,
   else,
   const,
   define,
   string_lit,
-  quotation_mark,
   while,
   for,
 }
 
 export type Token = {
   type: TokenType;
+  /** Identifier name, digits of an integer, or decoded text of a string. */
   value: string | null;
+  position: Position;
 };

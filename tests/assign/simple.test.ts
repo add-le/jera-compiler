@@ -1,28 +1,20 @@
-import { describe, expect, test } from '@jest/globals';
-import { v4 as uuidv4 } from 'uuid';
-import { executeJeraScript, removeResidualFiles } from '../helpers/test.helper';
-
-interface ErrorCode extends Error {
-  code: number;
-}
+import { describe } from '@jest/globals';
+import { program, rejects } from '../helpers/test.helper';
 
 describe('assign variable', () => {
-  const output_files: string[] = [];
-
-  afterAll(async () => {
-    await removeResidualFiles(output_files);
+  program('a = 99', 'let a = 100;\na = 99;\nexit(a);', { code: 99 });
+  program('a -= 1 and a /= 3', 'let a = 31;\na -= 1;\na /= 3;\nexit(a);', {
+    code: 10,
   });
-
-  test.concurrent('should return 99', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'let a = 100;\na = 99;\nexit(a);';
-    try {
-      await executeJeraScript(source, uuid);
-      expect(true).toBe(false);
-    } catch (error) {
-      const err = <ErrorCode>error;
-      expect(err.code).toStrictEqual(99);
-    }
-  });
+  program(
+    'prefix and postfix ++ and --',
+    'let a = 5;\nlet b = a++;\nlet c = --a;\nexit(b * 10 + c);',
+    { code: 55 },
+  );
+  rejects(
+    'needs a declared variable',
+    'b = 1;',
+    "undeclared identifier 'b'",
+    [1, 1],
+  );
 });

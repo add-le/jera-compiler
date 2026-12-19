@@ -1,1 +1,3 @@
-node /home/laochun/jera-compiler/build/main.js $@
+#!/bin/sh
+# Run the compiler from a clone of this repository, after `npm run build`.
+exec node "$(dirname "$0")/build/main.js" "$@"

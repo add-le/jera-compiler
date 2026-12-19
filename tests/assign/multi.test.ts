@@ -1,28 +1,6 @@
-import { describe, expect, test } from '@jest/globals';
-import { v4 as uuidv4 } from 'uuid';
-import { executeJeraScript, removeResidualFiles } from '../helpers/test.helper';
-
-interface ErrorCode extends Error {
-  code: number;
-}
+import { describe } from '@jest/globals';
+import { program } from '../helpers/test.helper';
 
 describe('assign_multi', () => {
-  const output_files: string[] = [];
-
-  afterAll(async () => {
-    await removeResidualFiles(output_files);
-  });
-
-  test.concurrent('should return 88', async () => {
-    const uuid = uuidv4();
-    output_files.push(uuid);
-    const source: string = 'let a = 11;\na *= 4+2*2;\nexit(a);';
-    try {
-      await executeJeraScript(source, uuid);
-      expect(true).toBe(false);
-    } catch (error) {
-      const err = <ErrorCode>error;
-      expect(err.code).toStrictEqual(88);
-    }
-  });
+  program('a *= 4+2*2', 'let a = 11;\na *= 4+2*2;\nexit(a);', { code: 88 });
 });

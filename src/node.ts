@@ -5,7 +5,10 @@ export class NodeTermIntLit {
 }
 
 export class NodeTermIdent {
-  public constructor(public ident: Token, public post: NodePost | null) {}
+  public constructor(
+    public ident: Token,
+    public post: NodePost | null,
+  ) {}
 }
 
 export class NodeTermParen {
@@ -13,43 +16,73 @@ export class NodeTermParen {
 }
 
 export class NodeBinExprMulti {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprDiv {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprSub {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprAdd {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprGreater {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprLesser {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprGreaterEqual {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprLesserEqual {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprEqual {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExprNotEqual {
-  public constructor(public lhs: NodeExpr, public rhs: NodeExpr) {}
+  public constructor(
+    public lhs: NodeExpr,
+    public rhs: NodeExpr,
+  ) {}
 }
 
 export class NodeBinExpr {
@@ -64,7 +97,7 @@ export class NodeBinExpr {
       | NodeBinExprGreaterEqual
       | NodeBinExprLesserEqual
       | NodeBinExprEqual
-      | NodeBinExprNotEqual
+      | NodeBinExprNotEqual,
   ) {}
 }
 
@@ -83,7 +116,7 @@ export class NodeTerm {
       | NodeTermIdent
       | NodeTermParen
       | NodeTermPreIncrement
-      | NodeTermPreDecrement
+      | NodeTermPreDecrement,
   ) {}
 }
 
@@ -92,7 +125,10 @@ export class NodeExpr {
 }
 
 export class NodeStmtLet {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(
+    public ident: Token,
+    public expr: NodeExpr,
+  ) {}
 }
 
 export class NodeStmtExit {
@@ -100,11 +136,17 @@ export class NodeStmtExit {
 }
 
 export class NodeStmtConst {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(
+    public ident: Token,
+    public expr: NodeExpr,
+  ) {}
 }
 
 export class NodeStmtDefine {
-  public constructor(public ident: Token, public define_expr: NodeDefineExpr) {}
+  public constructor(
+    public ident: Token,
+    public define_expr: NodeDefineExpr,
+  ) {}
 }
 
 export class NodeDefineExprStringLit {
@@ -117,12 +159,15 @@ export class NodeDefineExprIntLit {
 
 export class NodeDefineExpr {
   public constructor(
-    public value: NodeDefineExprIntLit | NodeDefineExprStringLit
+    public value: NodeDefineExprIntLit | NodeDefineExprStringLit,
   ) {}
 }
 
 export class NodeWhile {
-  public constructor(public expr: NodeExpr, public scope: NodeScope) {}
+  public constructor(
+    public expr: NodeExpr,
+    public scope: NodeScope,
+  ) {}
 }
 
 export class NodeStmt {
@@ -135,7 +180,7 @@ export class NodeStmt {
       | NodeStmtDefine
       | NodeStmtLet
       | NodeStmtAssign
-      | NodeExpr
+      | NodeExpr,
   ) {}
 }
 
@@ -148,7 +193,7 @@ export class NodeFor {
     public begin_stmt: NodeStmt | null,
     public expr: NodeExpr,
     public loop_stmt: NodeStmt | null,
-    public scope: NodeScope
+    public scope: NodeScope,
   ) {}
 }
 
@@ -168,7 +213,7 @@ export class NodeIf {
   public constructor(
     public expr: NodeExpr,
     public scope: NodeScope,
-    public _else: NodeElse | null
+    public _else: NodeElse | null,
   ) {}
 }
 
@@ -206,28 +251,43 @@ export class NodePrintArgsDefineExpr {
 
 export class NodePrintArgs {
   public constructor(
-    public value: NodePrintArgsIdent | NodePrintArgsDefineExpr
+    public value: NodePrintArgsIdent | NodePrintArgsDefineExpr,
   ) {}
 }
 
 export class NodeAssignSimple {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(
+    public ident: Token,
+    public expr: NodeExpr,
+  ) {}
 }
 
 export class NodeAssignAdd {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(
+    public ident: Token,
+    public expr: NodeExpr,
+  ) {}
 }
 
 export class NodeAssignSub {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(
+    public ident: Token,
+    public expr: NodeExpr,
+  ) {}
 }
 
 export class NodeAssignMulti {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(
+    public ident: Token,
+    public expr: NodeExpr,
+  ) {}
 }
 
 export class NodeAssignDiv {
-  public constructor(public ident: Token, public expr: NodeExpr) {}
+  public constructor(
+    public ident: Token,
+    public expr: NodeExpr,
+  ) {}
 }
 
 export class NodeAssign {
@@ -237,7 +297,7 @@ export class NodeAssign {
       | NodeAssignAdd
       | NodeAssignSub
       | NodeAssignMulti
-      | NodeAssignDiv
+      | NodeAssignDiv,
   ) {}
 }
 
@@ -251,6 +311,6 @@ export class NodeTermPostDecrement {
 
 export class NodePost {
   public constructor(
-    public value: NodeTermPostIncrement | NodeTermPostDecrement
+    public value: NodeTermPostIncrement | NodeTermPostDecrement,
   ) {}
 }

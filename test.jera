@@ -1,19 +1,19 @@
-
 for (let i = 0; i < 10; i++) {
   println(i);
 }
 
-/*  1 - mathématiques
-      - entier positif (64bits)
-    2 - gestion de variables
-      - déclaration
-      - réafectation
-    3 - flux de logique
+/*  1 - maths
+      - unsigned integers (64 bits)
+    2 - variables
+      - declaration
+      - reassignment
+    3 - control flow
       - if
-    4 - boucle
+    4 - loops
       - while
-    5 - subroutines et fonction
-    6 - standard lib
+      - for
+    5 - subroutines and functions
+    6 - standard library
       - jera.io
         - print
 */
